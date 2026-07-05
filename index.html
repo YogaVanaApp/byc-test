@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Yoga Vana Forest Academy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/react@18/umd/react.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#E2DCD0;-webkit-font-smoothing:antialiased;font-family:'DM Sans',sans-serif}
+.rich-editor:empty::before{content:attr(data-placeholder);color:#b5adc0;pointer-events:none;display:block}
+.rich-editor{min-height:180px;padding:13px 15px;outline:none;font-family:'EB Garamond',serif;font-size:18px;line-height:1.8;color:#2a1f35}
+.prose-reading h2{font-family:'EB Garamond',serif;font-size:1.45em;color:#5B4969;margin:1.1em 0 0.45em}
+.prose-reading h3{font-family:'EB Garamond',serif;font-size:1.2em;color:#5B4969;margin:0.9em 0 0.35em}
+.prose-reading p{margin-bottom:0.95em;line-height:1.85;font-size:18px;color:#2a1f35}
+.prose-reading ul{padding-left:1.5em;margin-bottom:0.95em}
+.prose-reading li{margin-bottom:0.45em;line-height:1.75;font-size:18px;color:#2a1f35}
+.prose-reading img{max-width:100%;border-radius:10px;margin:10px 0}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes floatLotus{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+.fade-in{animation:fadeIn 0.35s ease forwards}
+.fade-up-d1{animation:fadeUp 0.6s ease 0.1s forwards;opacity:0}
+.fade-up-d2{animation:fadeUp 0.6s ease 0.22s forwards;opacity:0}
+.fade-up-d3{animation:fadeUp 0.6s ease 0.34s forwards;opacity:0}
+.fade-up-d4{animation:fadeUp 0.6s ease 0.46s forwards;opacity:0}
+.lotus-float{animation:floatLotus 4s ease-in-out infinite}
+.pw-input{width:100%;padding:13px 16px;border-radius:12px;border:1.5px solid #C5BBCE;font-size:15px;font-family:'DM Sans',sans-serif;background:rgba(255,255,255,0.9);outline:none;transition:border-color 0.2s,box-shadow 0.2s;color:#2a1f35;text-align:center}
+.pw-input::placeholder{color:#bbb;text-align:center}
+.pw-input:focus{border-color:#8A7099;box-shadow:0 0 0 3px rgba(138,112,153,0.13)}
+.btn-primary{width:100%;padding:14px;border-radius:12px;background:#5B4969;color:white;border:none;font-size:14px;font-weight:400;font-family:'DM Sans',sans-serif;cursor:pointer;letter-spacing:0.7px;transition:background 0.2s,transform 0.15s,box-shadow 0.2s}
+.btn-primary:hover{background:#4a3a57;box-shadow:0 6px 20px rgba(91,73,105,0.28);transform:translateY(-1px)}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel" data-presets="react">
+const {useState,useEffect,useRef,useCallback}=React;
+const ADMIN_EMAIL="yogaupadesha@gmail.com";
+const STUDENT_PASSWORD="yoga2026";
+const APP_NAME="Yoga Vana Forest Academy";
+const COURSE_NAME="BYC – 200 Hour Yoga Teacher Training";
+const RTDB_URL="https://yoga-vana-ttc-default-rtdb.firebaseio.com";
+const FIREBASE_API_KEY="AIzaSyB2HM86vv0GKh4my78I_FH40xPJfsOsQvU";
+const IDENTITY_URL="https://identitytoolkit.googleapis.com/v1";
+const REFRESH_URL="https://securetoken.googleapis.com/v1/token";
+const EMAIL_DOMAIN="yogavana.app";
+const B={green:"#A39C0F",purple:"#8A7099",darkPurple:"#5B4969",adminDark:"#2C1F3A",linen:"#E2DCD0",sage:"#7B8B6F",gold:"#E0B515",metalGold:"#d4af37",red:"#C0392B"};
+const LOTUS_URL="https://res.cloudinary.com/dudunfdov/image/upload/v1781093940/background-removed-background-removed-2_wz5nxf.png";
+const CURVED_LOGO="https://res.cloudinary.com/dudunfdov/image/upload/v1781539507/background-removed-background-removed-2_copy_ctn2lr.png";
+// v3 — batch/cohort system + streaks, journal, journey map, badges, recap.
+// DATA_ROOT switches the entire app between production and staging data with
+// zero risk of cross-contamination — change this one line, nothing else.
+const DATA_ROOT="test_batches"; // STAGING build. Production build uses "batches".
+const DEFAULT_WINDOW_DAYS=60;
+const EXTENSION_GRANT_DAYS=14;
+const bp=(batchId,p)=>`${DATA_ROOT}/${batchId}/${p}`;
+
+const LotusImg=({size=40,float=false,dark=false})=>(<img src={LOTUS_URL} alt="lotus" className={float?"lotus-float":""} style={{width:size,height:size,objectFit:"contain",display:"block",flexShrink:0,filter:dark?"brightness(10) saturate(0.8)":"brightness(1.8) saturate(0.55)"}}/>);
+const CurvedLogo=({width=150,opacity=0.5})=>(<img src={CURVED_LOGO} alt="Yoga Vana India" style={{width,maxWidth:"65vw",display:"block",margin:"0 auto",opacity}}/>);
+
+// ── ICONS (thin line-art, tinted per approved mockups) ──
+const IconLeaf=({color,size=20})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4"><path d="M12 21c-5-1-8-5-8-10 0-3 2-6 6-7 5-1 9 2 10 7 1 6-3 10-8 10z"/><path d="M12 21c0-6 1-11 6-15"/></svg>);
+const IconMoon=({color,size=20})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg>);
+const IconCircleOpen=({color,size=20})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.4" strokeDasharray="2.5 3"><circle cx="12" cy="12" r="8"/></svg>);
+const IconSprout=({color,size=30})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.3"><path d="M12 20V11"/><path d="M12 12c0-3.5 2.5-6 6-6 .3 3.5-2 6-6 6z"/><path d="M12 14c0-3-2.2-5.2-5.5-5.4C6.2 12 8.5 14.3 12 14z"/></svg>);
+const IconNotebook=({color,size=20})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.3"><path d="M7.5 4.5h11v15h-11z"/><path d="M9.7 4.5v15"/><circle cx="6.3" cy="8" r="0.9"/><circle cx="6.3" cy="12" r="0.9"/><circle cx="6.3" cy="16" r="0.9"/><path d="M12.3 8h4M12.3 10.5h4M12.3 13h4M12.3 15.5h2.5"/></svg>);
+const IconOnlineSession=({color,size=20})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.3"><rect x="3.5" y="4" width="17" height="13" rx="2"/><path d="M3.5 10.5h17M12 4v13"/><circle cx="8" cy="8" r="1.15"/><path d="M5.8 10c.4-1.1 1.2-1.7 2.2-1.7s1.8.6 2.2 1.7"/><circle cx="16" cy="8" r="1.15"/><path d="M13.8 10c.4-1.1 1.2-1.7 2.2-1.7s1.8.6 2.2 1.7"/><path d="M9 20.5h6"/></svg>);
+const IconQuizDue=({color,size=20})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.3"><path d="M9.5 3.5h8l3 3v14h-11z"/><path d="M12 7.5h5M12 10h5"/><circle cx="8.5" cy="15" r="3.6"/><path d="M8.5 12.9V15l1.6 1"/><path d="M1.5 13.5h2.5M1.8 15.3h2M2.3 17h1.5"/></svg>);
+const IconLock=({color,size=16})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>);
+const IconImage=({color,size=16})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.5"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M4 16.5l5-4.5 4 3.5 3-2.5 4 4"/></svg>);
+const IconDownload=({color,size=16})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.6"><path d="M12 4v11"/><path d="M7.5 11L12 15.5 16.5 11"/><path d="M5 19.5h14"/></svg>);
+const IconGradCap=({color,size=26})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.3"><path d="M4.5 20V11.5c2-.9 4.2-.9 6.2 0v8.5"/><path d="M17 20V11.5c-2-.9-4.2-.9-6.2 0v8.5"/><path d="M4 20.3h6.7M17.3 20.3h-6.6"/><path d="M3.5 8.2L11.3 5l7.2 3.2-7.2 3.1-7.8-3.1z"/><path d="M9 9.7v2.6c0 1 1.2 1.9 2.6 1.9s2.6-.9 2.6-1.9V9.7"/><circle cx="19" cy="6.2" r="3.1"/><path d="M17.6 6.2l1 1 1.9-2.1"/></svg>);
+const IconGate=({color,size=26})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="1.3"><path d="M4 20V7l8-4 8 4v13"/><path d="M4 20h16"/><path d="M9 20v-7h6v7"/></svg>);
+const IconCheck=({color,size=14})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M5 13l4.5 4.5L19 7"/></svg>);
+const IconPlus=({color="white",size=14})=>(<svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>);
+
+const STATUS_STYLE={
+  "on-time":{fg:"#7C9270",bg:"#EEF2E9",label:"Completed on time",Icon:IconLeaf},
+  late:{fg:"#B08B1F",bg:"#FBF3DC",label:"Completed late",Icon:IconMoon},
+  missed:{fg:"#B98A9A",bg:"#F6EEF1",label:"Not completed",Icon:IconCircleOpen},
+  pending:{fg:B.purple,bg:"#F0EEF2",label:"Not yet due",Icon:IconLeaf},
+};
+const StatusPill=({status})=>{const s=STATUS_STYLE[status]||STATUS_STYLE.pending;const Icon=s.Icon;return(<span style={{display:"inline-flex",alignItems:"center",gap:7,padding:"4px 11px",borderRadius:20,background:s.bg,color:s.fg,fontSize:12,fontWeight:500,fontFamily:"'EB Garamond',serif"}}><Icon color={s.fg} size={13}/>{s.label}</span>);};
+
+// Given a lesson's dueAt and a student's response (or lack of one), compute completion status.
+const completionStatus=(lesson,response)=>{
+  if(!lesson.dueAt)return response?"on-time":"pending";
+  const due=new Date(lesson.dueAt).getTime();
+  if(response){const submitted=new Date(response.submittedAt).getTime();return submitted<=due?"on-time":"late";}
+  return Date.now()>due?"missed":"pending";
+};
+// Streak = consecutive weekly lessons (by lesson order) completed on time, most recent first.
+const computeStreak=(lessons,responses)=>{
+  const byId={};responses.forEach(r=>{byId[r.lessonId]=r;});
+  const dueLessons=[...lessons].filter(l=>l.dueAt&&new Date(l.dueAt).getTime()<=Date.now()).sort((a,b)=>b.id-a.id);
+  let streak=0;
+  for(const l of dueLessons){
+    const status=completionStatus(l,byId[l.id]);
+    if(status==="on-time")streak++;
+    else break;
+  }
+  return streak;
+};
+
+// ── AUTH / IDENTITY ──
+// Students never see "email" — this just gives Firebase Auth a stable identity
+// derived from their name, so security rules can tell students apart without
+// requiring a real inbox. Admin uses one real Firebase Auth account.
+const keyOf=name=>name.trim().toLowerCase().replace(/\s+/g,"_").replace(/[^a-z0-9_]/g,"");
+const pseudoEmail=key=>`${key}@${EMAIL_DOMAIN}`;
+const derivePassword=pin=>`yv-${pin}-9k2qz`; // Firebase requires 6+ chars; PIN alone is 4
+
+let session={idToken:null,refreshToken:null,expiresAt:0,uid:null,email:null};
+const setSession=d=>{session={idToken:d.idToken,refreshToken:d.refreshToken,expiresAt:Date.now()+Number(d.expiresIn)*1000-60000,uid:d.localId,email:d.email};};
+const clearSession=()=>{session={idToken:null,refreshToken:null,expiresAt:0,uid:null,email:null};};
+const authRequest=async(path,body)=>{
+  const r=await fetch(`${IDENTITY_URL}/accounts:${path}?key=${FIREBASE_API_KEY}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d?.error?.message||"AUTH_ERROR");
+  return d;
+};
+const authSignUp=(email,password)=>authRequest("signUp",{email,password,returnSecureToken:true});
+const authSignIn=(email,password)=>authRequest("signInWithPassword",{email,password,returnSecureToken:true});
+const authRefresh=async()=>{
+  if(!session.refreshToken)return null;
+  try{
+    const r=await fetch(`${REFRESH_URL}?key=${FIREBASE_API_KEY}`,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:`grant_type=refresh_token&refresh_token=${session.refreshToken}`});
+    const d=await r.json();
+    if(!r.ok)return null;
+    session={...session,idToken:d.id_token,refreshToken:d.refresh_token,expiresAt:Date.now()+Number(d.expires_in)*1000-60000};
+    return session.idToken;
+  }catch{return null;}
+};
+const getToken=async()=>{if(session.idToken&&Date.now()<session.expiresAt)return session.idToken;return await authRefresh();};
+
+const pad=n=>String(n).padStart(2,"0");
+const fmtDate=iso=>{if(!iso)return"";const d=new Date(iso);return`${pad(d.getDate())} / ${pad(d.getMonth()+1)} / ${d.getFullYear()}`;};
+const fmtDT=iso=>{if(!iso)return"";const d=new Date(iso);return`${fmtDate(iso)}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;};
+const todayISO=()=>new Date().toISOString().split("T")[0];
+const mkLesson=n=>({id:n,lessonNumber:n,title:`Lesson ${n}`,reading:"",summary:"",quiz:{mcQuestions:[],reflections:[]},resources:[],readingReleased:false,readingScheduledDate:null,readingReleaseDate:null,summaryReleased:false,summaryScheduledDate:null,summaryReleaseDate:null,quizReleased:false,quizScheduledDate:null,quizReleaseDate:null,resourcesReleased:false,readingMins:5,dueAt:null});
+const lessonStatus=l=>{if(l.readingReleased&&l.summaryReleased&&l.quizReleased)return"Released";if(l.readingReleased)return"Reading Live";if(l.readingScheduledDate||l.summaryScheduledDate)return"Scheduled";return"Draft";};
+
+const rtUrl=async p=>{const t=await getToken();return `${RTDB_URL}/${p}.json${t?`?auth=${t}`:""}`;};
+const rtGet=async p=>{try{const r=await fetch(await rtUrl(p));if(!r.ok)return null;return await r.json();}catch{return null;}};
+const rtSet=async(p,d)=>{try{const r=await fetch(await rtUrl(p),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});return r.ok;}catch{return false;}};
+const rtGetAll=async p=>{try{const r=await fetch(await rtUrl(p));if(!r.ok)return[];const d=await r.json();return d?Object.values(d):[];}catch{return[];}};
+const rtDel=async p=>{try{const r=await fetch(await rtUrl(p),{method:"DELETE"});return r.ok;}catch{return false;}};
+
+// ── BATCH INDEX ──
+// A small, public-read map of every batch that's ever existed: {batchId: {name,status,order}}.
+// Lets the welcome screen figure out which batch a name belongs to without
+// needing to know batch IDs in advance. Admin-only write.
+const loadBatchIndex=()=>rtGet(`${DATA_ROOT}/_index`).then(d=>d||{});
+const saveBatchIndexEntry=(batchId,entry)=>rtSet(`${DATA_ROOT}/_index/${batchId}`,entry);
+
+const accessState=(meta)=>{
+  // "active": course still running, no window countdown yet.
+  // "window": course marked complete, within the post-course access window.
+  // "locked": window has closed.
+  if(!meta)return"active";
+  if(meta.status==="active")return"active";
+  if(!meta.completedAt)return"active";
+  const windowDays=meta.windowDays||DEFAULT_WINDOW_DAYS;
+  const deadline=new Date(meta.completedAt).getTime()+windowDays*86400000;
+  return Date.now()<deadline?"window":"locked";
+};
+const daysLeft=(meta)=>{
+  if(!meta?.completedAt)return null;
+  const windowDays=meta.windowDays||DEFAULT_WINDOW_DAYS;
+  const deadline=new Date(meta.completedAt).getTime()+windowDays*86400000;
+  return Math.max(0,Math.ceil((deadline-Date.now())/86400000));
+};
+// A per-student extension (grantedUntil) overrides a locked batch for that one student.
+const studentAccessAllowed=(meta,regEntry)=>{
+  const state=accessState(meta);
+  if(state!=="locked")return true;
+  if(regEntry?.extendedUntil&&Date.now()<new Date(regEntry.extendedUntil).getTime())return true;
+  return false;
+};
+
+const loadBatchMeta=(batchId)=>rtGet(bp(batchId,"meta"));
+const saveBatchMeta=(batchId,meta)=>Promise.all([rtSet(bp(batchId,"meta"),meta),saveBatchIndexEntry(batchId,{name:meta.name,status:meta.status,order:meta.order||0})]);
+const markCourseComplete=(batchId,meta)=>saveBatchMeta(batchId,{...meta,status:"window",completedAt:new Date().toISOString()});
+
+// canWrite=true only for admin: students can read lessons but the "auto release by
+// scheduled date" write-back is an admin-only action under the new rules anyway.
+const loadLessons=async(batchId,lessonCount,canWrite=false)=>{
+  const n=lessonCount||20;
+  const results=await Promise.all(Array.from({length:n},(_,i)=>rtGet(bp(batchId,`lessons/${i+1}`))));
+  let lessons=results.map((l,i)=>l||mkLesson(i+1));
+  const today=todayISO();let changed=false;
+  lessons=lessons.map(l=>{let u={...l};
+    if(!u.readingReleased&&u.readingScheduledDate&&u.readingScheduledDate<=today){u={...u,readingReleased:true,readingReleaseDate:fmtDate(u.readingScheduledDate+"T00:00:00")};changed=true;}
+    if(!u.summaryReleased&&u.summaryScheduledDate&&u.summaryScheduledDate<=today){u={...u,summaryReleased:true,summaryReleaseDate:fmtDate(u.summaryScheduledDate+"T00:00:00")};changed=true;}
+    if(!u.quizReleased&&u.quizScheduledDate&&u.quizScheduledDate<=today){u={...u,quizReleased:true,quizReleaseDate:fmtDate(u.quizScheduledDate+"T00:00:00")};changed=true;}
+    return u;});
+  if(changed&&canWrite)await Promise.all(lessons.map(l=>rtSet(bp(batchId,`lessons/${l.id}`),l)));
+  return lessons;
+};
+const saveLesson=(batchId,l)=>rtSet(bp(batchId,`lessons/${l.id}`),l);
+
+// quizResponses and feedback are keyed by Firebase Auth uid so security rules
+// can restrict each student to their own data. studentName/lessonId are still
+// stored inside each record for display, so existing UI code needs no changes.
+const saveResponse=(batchId,uid,e)=>rtSet(bp(batchId,`quizResponses/${uid}/${e.lessonId}`),{...e,uid});
+const loadMyResponses=async(batchId,uid)=>{const d=await rtGet(bp(batchId,`quizResponses/${uid}`));return d?Object.values(d):[];};
+const loadAllResponses=async(batchId,registeredMap)=>{
+  const uids=Object.values(registeredMap||{}).map(v=>typeof v==="string"?v:v.uid).filter(Boolean);
+  const chunks=await Promise.all(uids.map(uid=>rtGet(bp(batchId,`quizResponses/${uid}`))));
+  return chunks.flatMap(c=>c?Object.values(c):[]);
+};
+const saveFeedback=(batchId,uid,lessonId,fb)=>rtSet(bp(batchId,`feedback/${uid}/${lessonId}`),fb);
+const loadMyFeedback=async(batchId,uid)=>{const d=await rtGet(bp(batchId,`feedback/${uid}`));return d?Object.values(d):[];};
+const loadAllFeedback=async(batchId,registeredMap)=>{
+  const uids=Object.values(registeredMap||{}).map(v=>typeof v==="string"?v:v.uid).filter(Boolean);
+  const chunks=await Promise.all(uids.map(uid=>rtGet(bp(batchId,`feedback/${uid}`))));
+  return chunks.flatMap(c=>c?Object.values(c):[]);
+};
+
+// Private journal — one entry per lesson, per student. Admin never reads this,
+// there is intentionally no loadAllJournals function anywhere in this app.
+const saveJournalEntry=(batchId,uid,lessonId,entry)=>rtSet(bp(batchId,`journal/${uid}/${lessonId}`),entry);
+const loadMyJournal=async(batchId,uid)=>{const d=await rtGet(bp(batchId,`journal/${uid}`));return d||{};};
+
+// Course-complete badge (minimal set — just the one milestone).
+const saveBadge=(batchId,uid,badgeKey,val)=>rtSet(bp(batchId,`badges/${uid}/${badgeKey}`),val);
+const loadMyBadges=async(batchId,uid)=>{const d=await rtGet(bp(batchId,`badges/${uid}`));return d||{};};
+
+// Training Lessons Recap — one admin-curated Q&A list per batch, released manually.
+const loadRecap=(batchId)=>rtGet(bp(batchId,"recap"));
+const saveRecap=(batchId,recap)=>rtSet(bp(batchId,"recap"),recap);
+
+// Post-course access extension requests.
+const submitExtensionRequest=(batchId,uid,name,note)=>rtSet(bp(batchId,`extensionRequests/${uid}`),{name,note,requestedAt:new Date().toISOString(),status:"pending"});
+const loadExtensionRequests=async(batchId)=>{const d=await rtGet(bp(batchId,"extensionRequests"));return d||{};};
+const resolveExtensionRequest=async(batchId,uid,granted)=>{
+  await rtDel(bp(batchId,`extensionRequests/${uid}`));
+  if(granted){
+    const until=new Date(Date.now()+EXTENSION_GRANT_DAYS*86400000).toISOString();
+    const reg=await rtGet(bp(batchId,"registeredNames"))||{};
+    const matchKey=Object.keys(reg).find(k=>(typeof reg[k]==="object"?reg[k].uid:reg[k])===uid);
+    if(matchKey){
+      const cur=reg[matchKey];
+      const curUid=typeof cur==="string"?cur:cur.uid;
+      await rtSet(bp(batchId,`registeredNames/${matchKey}`),{uid:curUid,extendedUntil:until});
+    }
+  }
+  return true;
+};
+
+// Public batch settings (readable pre-login so the welcome screen can check the whitelist).
+// "registeredNames" maps a student's name-key -> {uid, extendedUntil?}, and replaces
+// the old plaintext-PIN "settings/students" node entirely.
+const loadPublicBatchSettings=async(batchId)=>{
+  const[whitelist,registeredNames,meta]=await Promise.all([rtGet(bp(batchId,"whitelist")),rtGet(bp(batchId,"registeredNames")),rtGet(bp(batchId,"meta"))]);
+  return{whitelist:whitelist||[],registeredNames:registeredNames||{},meta:meta||null};
+};
+const saveWhitelist=(batchId,whitelist)=>rtSet(bp(batchId,"whitelist"),whitelist);
+const registerName=(batchId,key,uid)=>rtSet(bp(batchId,`registeredNames/${key}`),{uid});
+// Legacy (pre-migration) plaintext-PIN store — admin-only, used once by the migration tool.
+const loadLegacyStudents=()=>rtGet("settings/students");
+const deleteLegacyStudents=()=>rtDel("settings/students");
+
+// ── UI ATOMS ──
+const Toast=({msg,onDone})=>{useEffect(()=>{const t=setTimeout(onDone,2600);return()=>clearTimeout(t);},[]);return<div style={{position:"fixed",bottom:86,left:"50%",transform:"translateX(-50%)",background:B.adminDark,color:"white",padding:"10px 22px",borderRadius:24,fontSize:13,zIndex:9999,whiteSpace:"nowrap",boxShadow:"0 4px 16px rgba(44,31,58,0.35)"}}>{msg}</div>;};
+const Badge=({status})=>{const map={"Released":{bg:"#e6f4e0",color:B.green},"Reading Live":{bg:"#e0f0ef",color:"#2E7D6B"},"Scheduled":{bg:"#fdf3d0",color:B.gold},"Draft":{bg:"#ede9f2",color:B.purple}};const s=map[status]||map["Draft"];return<span style={{...s,padding:"3px 11px",borderRadius:12,fontSize:11,fontWeight:600,whiteSpace:"nowrap"}}>{status}</span>;};
+const TypePill=({type})=>{const c={Read:B.darkPurple,Watch:"#7B3F8A",Listen:"#2E7D6B",Visit:B.sage};return<span style={{background:c[type]||B.darkPurple,color:"white",borderRadius:10,padding:"2px 10px",fontSize:11,fontWeight:600}}>{type}</span>;};
+const SL=({c,color=B.purple})=><div style={{fontSize:10,color,letterSpacing:2,textTransform:"uppercase",marginBottom:10,fontWeight:600}}>{c}</div>;
+const Div=()=><div style={{height:1,background:B.sage,opacity:0.25,margin:"22px 0"}}/>;
+
+const IBook=({stroke="rgba(255,255,255,0.85)",size=20})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>;
+const IFan=({stroke="rgba(255,255,255,0.85)",size=20})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="22" x2="2" y2="6"/><line x1="12" y1="22" x2="5" y2="4.5"/><line x1="12" y1="22" x2="8.5" y2="3.5"/><line x1="12" y1="22" x2="12" y2="3"/><line x1="12" y1="22" x2="15.5" y2="3.5"/><line x1="12" y1="22" x2="19" y2="4.5"/><line x1="12" y1="22" x2="22" y2="6"/></svg>;
+const IHeart=({stroke="rgba(255,255,255,0.85)",size=20})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/><line x1="12" y1="8" x2="12" y2="14"/></svg>;
+const IDoc=({stroke="rgba(255,255,255,0.5)",size=18})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>;
+const IPeople=({stroke="rgba(255,255,255,0.5)",size=18})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+const ISun=({stroke="#C5BBCE",size=13})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.22" y1="4.22" x2="6.34" y2="6.34"/><line x1="17.66" y1="17.66" x2="19.78" y2="19.78"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.22" y1="19.78" x2="6.34" y2="17.66"/><line x1="17.66" y1="6.34" x2="19.78" y2="4.22"/></svg>;
+const IRipple=({stroke="#C5BBCE",size=13})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="2"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="9"/></svg>;
+const ISprout=({stroke="#C5BBCE",size=13})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22V13"/><path d="M12 13C12 8 8 4 4 4c0 5 3 9 8 9"/><path d="M12 13c0-4 3-8 7-9-0.5 5-3 9-7 9"/></svg>;
+const IHeartS=({stroke="#C5BBCE",size=13})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/><line x1="12" y1="8" x2="12" y2="14"/></svg>;
+
+const STAMPS=[{id:"insight",label:"Deep Insight",Icon:ISun},{id:"reflected",label:"Well Reflected",Icon:IRipple},{id:"seeds",label:"Seeds for Further Insight",Icon:ISprout},{id:"expression",label:"Beautiful Expression",Icon:IHeartS}];
+
+const StampSel=({selected,onSelect})=>(
+  <div style={{display:"flex",flexWrap:"wrap",gap:6,marginBottom:10}}>
+    {STAMPS.map(s=>{const sel=selected===s.id;return(
+      <button key={s.id} onClick={()=>onSelect(sel?null:s.id)} style={{display:"flex",alignItems:"center",gap:6,padding:"6px 12px",borderRadius:20,fontSize:10.5,cursor:"pointer",border:`1.5px solid ${sel?B.gold:"#C5BBCE"}`,background:sel?"#fdf3d0":"white",color:sel?"#8a6800":"#8A7099",whiteSpace:"nowrap"}}>
+        <s.Icon stroke={sel?B.gold:"#C5BBCE"} size={12}/>{s.label}
+      </button>);})}
+  </div>
+);
+
+const StampShow=({stampId})=>{const s=STAMPS.find(x=>x.id===stampId);if(!s)return null;return(<div style={{display:"inline-flex",alignItems:"center",gap:6,background:B.metalGold,border:`1.5px solid #b8941f`,borderRadius:20,padding:"5px 13px",fontSize:10.5,color:"white",fontWeight:600,marginBottom:8,boxShadow:"0 2px 10px rgba(212,175,55,0.35)"}}><s.Icon stroke="white" size={12}/>{s.label}</div>);};
+
+const AppHeader=({sub,admin=false,onBack=null,bg=B.darkPurple})=>(
+  <div style={{background:bg,padding:"10px 14px",display:"flex",alignItems:"center",gap:8,position:"sticky",top:0,zIndex:20,flexShrink:0}}>
+    {onBack&&<button onClick={onBack} style={{background:"none",border:"none",color:"white",cursor:"pointer",fontSize:22,zIndex:1,flexShrink:0}}>‹</button>}
+    <div style={{width:26,height:26,flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",zIndex:1}}><LotusImg size={26} dark/></div>
+    <div style={{position:"absolute",left:0,right:0,display:"flex",flexDirection:"column",alignItems:"center",textAlign:"center",pointerEvents:"none"}}>
+      <div style={{fontFamily:"'EB Garamond',serif",fontSize:15.5,fontWeight:600,color:"white",lineHeight:1.2}}>{APP_NAME}</div>
+      {sub&&<div style={{fontSize:9,color:"rgba(255,255,255,0.55)",lineHeight:1.2,marginTop:2}}>{sub}</div>}
+    </div>
+    {admin&&<div style={{marginLeft:"auto",background:B.gold,color:B.adminDark,fontSize:7.5,fontWeight:700,letterSpacing:1.5,textTransform:"uppercase",padding:"2px 6px",borderRadius:7,zIndex:1,flexShrink:0}}>Admin</div>}
+  </div>
+);
+
+const BottomNav=({tabs,active,onSelect,bg=B.darkPurple,ac=B.green})=>(
+  <div style={{background:bg,display:"flex",borderTop:"1px solid rgba(255,255,255,0.08)",flexShrink:0}}>
+    {tabs.map(t=>(
+      <button key={t.id} onClick={()=>onSelect(t.id)} style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:"9px 0 8px",background:"none",border:"none",cursor:"pointer",gap:4}}>
+        {React.cloneElement(t.icon,{stroke:active===t.id?ac:"rgba(255,255,255,0.5)"})}
+        <span style={{fontSize:9,fontWeight:500,letterSpacing:0.3,color:active===t.id?ac:"rgba(255,255,255,0.5)"}}>{t.label}</span>
+      </button>
+    ))}
+  </div>
+);
+
+// ── RICH EDITOR ──
+const RichEditor=({value,onChange,placeholder})=>{
+  const ref=useRef(null);const[imgUrl,setImgUrl]=useState("");const[showImg,setShowImg]=useState(false);const mounted=useRef(false);
+  useEffect(()=>{if(!mounted.current&&ref.current){ref.current.innerHTML=value||"";mounted.current=true;}},[]);
+  const exec=(cmd,val=null)=>{document.execCommand(cmd,false,val);ref.current?.focus();};
+  const tb={padding:"5px 8px",borderRadius:6,border:`1px solid ${B.sage}`,background:"white",cursor:"pointer",color:B.adminDark,fontSize:13};
+  return(<div style={{border:`1px solid ${B.sage}`,borderRadius:10,overflow:"hidden"}}>
+    <div style={{display:"flex",flexWrap:"wrap",gap:4,padding:"7px 10px",background:"#f5f2ec",borderBottom:`1px solid ${B.sage}`}}>
+      <button style={tb} onMouseDown={e=>{e.preventDefault();exec("formatBlock","H2")}}>H2</button>
+      <button style={tb} onMouseDown={e=>{e.preventDefault();exec("formatBlock","H3")}}>H3</button>
+      <button style={tb} onMouseDown={e=>{e.preventDefault();exec("bold")}}><b>B</b></button>
+      <button style={tb} onMouseDown={e=>{e.preventDefault();exec("italic")}}><i>I</i></button>
+      <button style={tb} onMouseDown={e=>{e.preventDefault();exec("insertUnorderedList")}}>• List</button>
+      <button style={tb} onMouseDown={e=>{e.preventDefault();setShowImg(v=>!v)}}>🖼</button>
+    </div>
+    {showImg&&<div style={{display:"flex",gap:6,padding:"7px 10px",background:"#ede9e2"}}>
+      <input value={imgUrl} onChange={e=>setImgUrl(e.target.value)} placeholder="Paste image URL…" style={{flex:1,padding:"5px 9px",borderRadius:7,border:`1px solid ${B.sage}`,fontSize:13}}/>
+      <button onMouseDown={e=>{e.preventDefault();if(!imgUrl.trim())return;exec("insertHTML",`<img src="${imgUrl}" style="max-width:100%;border-radius:8px;margin:8px 0"/>`);setImgUrl("");setShowImg(false);}} style={{...tb,background:B.green,color:"white",border:"none",padding:"5px 12px"}}>Insert</button>
+    </div>}
+    <div ref={ref} contentEditable suppressContentEditableWarning data-placeholder={placeholder||"Start writing…"} onInput={()=>onChange(ref.current.innerHTML)} className="rich-editor"/>
+  </div>);
+};
+
+// ── QUIZ EDITOR ──
+const QuizEditor=({quiz,onChange})=>{
+  const mc=quiz.mcQuestions||[],rf=quiz.reflections||[];
+  const setMC=v=>onChange({...quiz,mcQuestions:v});const setRF=v=>onChange({...quiz,reflections:v});
+  const inp={width:"100%",padding:"9px 12px",borderRadius:8,border:`1px solid ${B.sage}`,fontSize:14,boxSizing:"border-box",marginBottom:5,background:"white"};
+  return(<div style={{paddingBottom:90}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+      <span style={{fontWeight:600,fontSize:14,color:B.adminDark}}>Multiple Choice ({mc.length}/10)</span>
+      {mc.length<10&&<button onClick={()=>setMC([...mc,{question:"",options:["","","",""],correct:0}])} style={{padding:"7px 13px",borderRadius:8,background:B.adminDark,color:"white",border:"none",fontSize:13,cursor:"pointer"}}>+ Add</button>}
+    </div>
+    {mc.map((q,i)=>(<div key={i} style={{background:"white",borderRadius:10,padding:13,marginBottom:12,border:`1px solid ${B.sage}`}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:7}}><span style={{fontSize:12,color:B.purple,fontWeight:600}}>Q{i+1}</span><button onClick={()=>{const a=[...mc];a.splice(i,1);setMC(a);}} style={{background:"none",border:"none",cursor:"pointer",color:B.red,fontSize:16}}>🗑</button></div>
+      <input value={q.question} placeholder="Question…" onChange={e=>{const a=[...mc];a[i]={...a[i],question:e.target.value};setMC(a);}} style={inp}/>
+      {q.options.map((opt,j)=>(<div key={j} style={{display:"flex",alignItems:"center",gap:8,marginBottom:5}}>
+        <input type="radio" name={`mc${i}`} checked={q.correct===j} onChange={()=>{const a=[...mc];a[i]={...a[i],correct:j};setMC(a);}} style={{accentColor:B.green,width:16,height:16}}/>
+        <input value={opt} placeholder={`Option ${j+1}`} onChange={e=>{const a=[...mc];a[i].options[j]=e.target.value;setMC(a);}} style={{...inp,marginBottom:0,flex:1}}/>
+      </div>))}
+      <p style={{fontSize:11,color:B.sage,marginTop:5}}>● = correct answer</p>
+    </div>))}
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",margin:"20px 0 12px"}}>
+      <span style={{fontWeight:600,fontSize:14,color:B.adminDark}}>Reflection Prompts ({rf.length}/3)</span>
+      {rf.length<3&&<button onClick={()=>setRF([...rf,""])} style={{padding:"7px 13px",borderRadius:8,background:B.adminDark,color:"white",border:"none",fontSize:13,cursor:"pointer"}}>+ Add</button>}
+    </div>
+    {rf.map((r,i)=>(<div key={i} style={{display:"flex",gap:8,marginBottom:9}}>
+      <textarea value={r} rows={2} placeholder="Reflection prompt…" onChange={e=>{const a=[...rf];a[i]=e.target.value;setRF(a);}} style={{...inp,resize:"vertical",marginBottom:0,flex:1}}/>
+      <button onClick={()=>{const a=[...rf];a.splice(i,1);setRF(a);}} style={{background:"none",border:"none",cursor:"pointer",color:B.red,paddingTop:8,fontSize:16}}>🗑</button>
+    </div>))}
+  </div>);
+};
+
+// ── RESOURCES EDITOR ──
+const ResourcesEditor=({resources,onChange})=>{
+  const inp={width:"100%",padding:"9px 12px",borderRadius:8,border:`1px solid ${B.sage}`,fontSize:14,boxSizing:"border-box",marginBottom:7,background:"white"};
+  return(<div style={{paddingBottom:90}}>
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+      <span style={{fontWeight:600,fontSize:14,color:B.adminDark}}>Resources ({resources.length})</span>
+      <button onClick={()=>onChange([...resources,{title:"",type:"Read",url:"",note:""}])} style={{padding:"7px 13px",borderRadius:8,background:B.adminDark,color:"white",border:"none",fontSize:13,cursor:"pointer"}}>+ Add</button>
+    </div>
+    {resources.map((r,i)=>(<div key={i} style={{background:"white",borderRadius:10,padding:13,marginBottom:11,border:`1px solid ${B.sage}`}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:7}}><span style={{fontSize:12,color:B.purple,fontWeight:600}}>Resource {i+1}</span><button onClick={()=>{const a=[...resources];a.splice(i,1);onChange(a);}} style={{background:"none",border:"none",cursor:"pointer",color:B.red,fontSize:16}}>🗑</button></div>
+      <input value={r.title} placeholder="Title" onChange={e=>{const a=[...resources];a[i]={...a[i],title:e.target.value};onChange(a);}} style={inp}/>
+      <select value={r.type} onChange={e=>{const a=[...resources];a[i]={...a[i],type:e.target.value};onChange(a);}} style={{...inp,background:"white"}}>{["Read","Watch","Listen","Visit"].map(t=><option key={t}>{t}</option>)}</select>
+      <input value={r.url} placeholder="URL" onChange={e=>{const a=[...resources];a[i]={...a[i],url:e.target.value};onChange(a);}} style={inp}/>
+      <input value={r.note} placeholder="Optional note…" onChange={e=>{const a=[...resources];a[i]={...a[i],note:e.target.value};onChange(a);}} style={{...inp,marginBottom:0}}/>
+    </div>))}
+  </div>);
+};
+
+// ── RELEASE PANEL ──
+const ReleasePanel=({title,released,scheduledDate,releaseDate,onNow,onSchedule,onUnpublish,extra=null})=>{
+  const[sd,setSd]=useState("");
+  const inp={padding:"7px 10px",borderRadius:8,border:`1.5px solid ${B.sage}`,fontSize:11,background:"white",color:B.adminDark};
+  return(<div style={{marginBottom:16,paddingBottom:16,borderBottom:`1px solid ${B.sage}40`}}>
+    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
+      <span style={{fontSize:10,fontWeight:700,letterSpacing:2,textTransform:"uppercase"}}><span style={{color:B.green}}>RELEASE</span><span style={{color:B.adminDark}}> — {title}</span></span>
+      <Badge status={released?"Released":scheduledDate?"Scheduled":"Draft"}/>
+    </div>
+    {released?(<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",flexWrap:"wrap",gap:8}}>
+      <span style={{fontSize:11,color:B.sage}}>Released {releaseDate||""}</span>
+      <div style={{display:"flex",gap:7}}>{extra}<button onClick={onUnpublish} style={{padding:"6px 12px",borderRadius:8,border:`1px solid ${B.purple}`,color:B.purple,background:"none",fontSize:11,cursor:"pointer"}}>Unpublish</button></div>
+    </div>):(<>
+      <div style={{display:"flex",alignItems:"center",gap:7,marginBottom:10}}><span style={{fontSize:12}}>📅</span><input type="date" value={sd} onChange={e=>setSd(e.target.value)} style={{...inp,flex:1}}/></div>
+      <div style={{display:"flex",gap:7,flexWrap:"wrap"}}>
+        <button onClick={()=>onSchedule(sd)} style={{padding:"7px 13px",borderRadius:9,border:`1.5px solid ${B.gold}`,color:B.gold,background:"none",fontSize:11,cursor:"pointer"}}>Schedule</button>
+        <button onClick={onNow} style={{padding:"7px 13px",borderRadius:9,background:B.adminDark,color:"white",border:"none",fontSize:11,cursor:"pointer"}}>Release Now</button>
+        {extra}
+      </div>
+    </>)}
+  </div>);
+};
+
+// ── LESSON EDIT ──
+const LessonEdit=({lesson,onSave,onBack})=>{
+  const[tab,setTab]=useState("reading");
+  const[draft,setDraft]=useState({...lesson,quiz:{mcQuestions:[],reflections:[],...(lesson.quiz||{})},resources:lesson.resources||[]});
+  const[toast,setToast]=useState(null);const[saving,setSaving]=useState(false);
+  const doSave=async()=>{setSaving(true);const ok=await onSave({...draft});setSaving(false);setToast(ok?"Saved ✓":"Save failed");};
+  const rel=async(f,date=null)=>{const now=!date;const u={...draft,[f+"Released"]:now,[f+"ScheduledDate"]:date||todayISO(),[f+"ReleaseDate"]:now?fmtDate(new Date().toISOString()):null};setSaving(true);await onSave(u);setSaving(false);setDraft(u);setToast(now?`Released ✓`:`Scheduled ✓`);};
+  const unp=async f=>{const u={...draft,[f+"Released"]:false,[f+"ReleaseDate"]:null,[f+"ScheduledDate"]:null};setSaving(true);await onSave(u);setSaving(false);setDraft(u);setToast("Unpublished");};
+  return(<div style={{minHeight:"100vh",background:B.linen,display:"flex",flexDirection:"column"}}>
+    {toast&&<Toast msg={toast} onDone={()=>setToast(null)}/>}
+    <AppHeader bg={B.adminDark} admin onBack={onBack} sub={COURSE_NAME}/>
+    <div style={{background:"#3a2a4e",padding:"10px 14px",display:"flex",alignItems:"center",justifyContent:"space-between",flexShrink:0}}>
+      <div><div style={{fontSize:8.5,color:"rgba(255,255,255,0.45)",letterSpacing:1.5,textTransform:"uppercase",marginBottom:2}}>Lesson {lesson.lessonNumber}</div>
+        <input value={draft.title} onChange={e=>setDraft(p=>({...p,title:e.target.value}))} style={{background:"transparent",border:"none",color:"white",fontSize:16,fontWeight:600,outline:"none",fontFamily:"'EB Garamond',serif"}}/></div>
+      <Badge status={lessonStatus(draft)}/>
+    </div>
+    <div style={{display:"flex",background:"white",borderBottom:`1px solid ${B.sage}`,flexShrink:0}}>
+      {["reading","summary","quiz","resources"].map(t=>(<button key={t} onClick={()=>setTab(t)} style={{flex:1,padding:"10px 2px",border:"none",background:"none",fontSize:11,fontWeight:tab===t?600:400,color:tab===t?B.adminDark:B.purple,borderBottom:tab===t?`2.5px solid ${B.adminDark}`:"2.5px solid transparent",cursor:"pointer",textTransform:"capitalize"}}>{t}</button>))}
+    </div>
+    <div style={{flex:1,overflow:"auto",padding:16}}>
+      {tab==="reading"&&<><div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12}}><span style={{fontSize:12,color:B.purple}}>Reading time (mins):</span><input type="number" min="1" max="60" value={draft.readingMins||5} onChange={e=>setDraft(p=>({...p,readingMins:parseInt(e.target.value)||5}))} style={{width:60,padding:"5px 8px",borderRadius:7,border:`1px solid ${B.sage}`,fontSize:13}}/></div>
+        <RichEditor value={draft.reading} onChange={v=>setDraft(p=>({...p,reading:v}))} placeholder="Write the pre-class reading…"/>
+        <div style={{marginTop:16,background:"white",borderRadius:12,padding:16,border:`1px solid ${B.sage}`}}><ReleasePanel title="Pre-Class Reading" released={draft.readingReleased} scheduledDate={draft.readingScheduledDate} releaseDate={draft.readingReleaseDate} onNow={()=>rel("reading")} onSchedule={d=>rel("reading",d)} onUnpublish={()=>unp("reading")}/></div></>}
+      {tab==="summary"&&<><RichEditor value={draft.summary} onChange={v=>setDraft(p=>({...p,summary:v}))} placeholder="Write the session summary…"/>
+        <div style={{marginTop:16,background:"white",borderRadius:12,padding:16,border:`1px solid ${B.sage}`}}><ReleasePanel title="Session Summary" released={draft.summaryReleased} scheduledDate={draft.summaryScheduledDate} releaseDate={draft.summaryReleaseDate} onNow={()=>rel("summary")} onSchedule={d=>rel("summary",d)} onUnpublish={()=>unp("summary")} extra={<button onClick={()=>window.print()} style={{padding:"6px 12px",borderRadius:8,border:`1px solid ${B.sage}`,color:B.sage,background:"none",fontSize:11,cursor:"pointer"}}>⬇ PDF</button>}/></div></>}
+      {tab==="quiz"&&<><QuizEditor quiz={draft.quiz} onChange={q=>setDraft(p=>({...p,quiz:q}))}/>
+        <div style={{marginTop:16,background:"white",borderRadius:12,padding:16,border:`1px solid ${B.sage}`}}>
+          <div style={{fontSize:12,fontWeight:600,color:B.adminDark,marginBottom:8}}>Quiz due date &amp; time</div>
+          <input type="datetime-local" value={draft.dueAt?draft.dueAt.slice(0,16):""} onChange={e=>setDraft(p=>({...p,dueAt:e.target.value?new Date(e.target.value).toISOString():null}))} style={{width:"100%",padding:"9px 10px",borderRadius:9,border:`1.5px solid #C5BBCE`,fontSize:13,fontFamily:"'EB Garamond',serif"}}/>
+          <div style={{fontSize:10.5,color:B.sage,fontStyle:"italic",marginTop:6}}>Drives the streak, the "submit tonight" reminder, and the on-time/late/missed status shown to you and the student.</div>
+        </div>
+        <div style={{marginTop:16,background:"white",borderRadius:12,padding:16,border:`1px solid ${B.sage}`}}><ReleasePanel title="Quiz & Reflections" released={draft.quizReleased} scheduledDate={draft.quizScheduledDate} releaseDate={draft.quizReleaseDate} onNow={()=>rel("quiz")} onSchedule={d=>rel("quiz",d)} onUnpublish={()=>unp("quiz")}/></div></>}
+      {tab==="resources"&&<><ResourcesEditor resources={draft.resources} onChange={r=>setDraft(p=>({...p,resources:r}))}/>
+        <div style={{marginTop:16,background:"white",borderRadius:12,padding:16,border:`1px solid ${B.sage}`}}><ReleasePanel title="Resources" released={draft.resourcesReleased} scheduledDate={null} releaseDate={null} onNow={()=>rel("resources")} onSchedule={d=>rel("resources",d)} onUnpublish={()=>unp("resources")}/></div></>}
+    </div>
+    <button onClick={doSave} disabled={saving} style={{position:"fixed",bottom:24,right:20,background:saving?"#888":B.adminDark,color:"white",border:"none",borderRadius:28,padding:"12px 20px",fontSize:13,fontWeight:600,cursor:saving?"wait":"pointer",boxShadow:"0 4px 18px rgba(44,31,58,0.3)",zIndex:100}}>{saving?"⏳ Saving…":"💾 Save"}</button>
+  </div>);
+};
+
+// Note: the one-time plaintext-PIN → Firebase Auth migration ran once in production
+// already and is not part of the batch system. Removed to avoid confusion.
+
+
+// ── ADMIN SETTINGS ──
+const AdminSettings=({batchId,meta,whitelist,extensionRequests,onSaveWhitelist,onMarkComplete,onSetNextSession,onResolveExtension})=>{
+  const[wl,setWl]=useState([...(whitelist||[])]);
+  const[newFirst,setNewFirst]=useState("");const[newSurname,setNewSurname]=useState("");
+  const[nextSession,setNextSession]=useState(meta?.nextSessionAt?meta.nextSessionAt.slice(0,16):"");
+  const[saving,setSaving]=useState(false);const[toast,setToast]=useState(null);
+  const add=()=>{
+    if(!newFirst.trim()||!newSurname.trim())return;
+    setWl(p=>[...p,`${newFirst.trim()} ${newSurname.trim()}`]);
+    setNewFirst("");setNewSurname("");
+  };
+  const rem=name=>setWl(p=>p.filter(x=>x!==name));
+  const doSave=async()=>{setSaving(true);await onSaveWhitelist(wl);setSaving(false);setToast("Whitelist saved ✓");};
+  const saveSession=async()=>{setSaving(true);await onSetNextSession(nextSession?new Date(nextSession).toISOString():null);setSaving(false);setToast("Next session saved ✓");};
+  const state=accessState(meta);
+  const requests=Object.entries(extensionRequests||{});
+  return(<div style={{padding:14,paddingBottom:80}}>
+    {toast&&<Toast msg={toast} onDone={()=>setToast(null)}/>}
+    <div style={{fontFamily:"'EB Garamond',serif",fontSize:20,fontWeight:500,color:B.adminDark,marginBottom:14}}>Batch Settings — {meta?.name}</div>
+
+    {requests.length>0&&<div style={{background:"#FBEDED",borderRadius:12,padding:"12px 14px",marginBottom:14}}>
+      <div style={{fontSize:12.5,fontWeight:600,color:"#a55",marginBottom:8}}>Access requests</div>
+      {requests.map(([uid,r])=>(<div key={uid} style={{marginBottom:8}}>
+        <div style={{fontSize:13,color:B.adminDark,fontWeight:600}}>{r.name}</div>
+        <div style={{fontSize:12,color:B.purple,marginBottom:6}}>{r.note}</div>
+        <div style={{display:"flex",gap:8}}>
+          <button onClick={()=>onResolveExtension(uid,true)} style={{padding:"6px 12px",borderRadius:7,border:"none",background:B.green,color:"white",fontSize:11.5,cursor:"pointer"}}>Grant {EXTENSION_GRANT_DAYS} more days</button>
+          <button onClick={()=>onResolveExtension(uid,false)} style={{padding:"6px 12px",borderRadius:7,border:`1px solid ${B.sage}`,background:"white",color:B.adminDark,fontSize:11.5,cursor:"pointer"}}>Decline</button>
+        </div>
+      </div>))}
+    </div>}
+
+    <div style={{background:"white",borderRadius:12,padding:"14px 15px",marginBottom:14,boxShadow:"0 2px 8px rgba(44,31,58,0.06)"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
+        <div><div style={{fontWeight:600,fontSize:14,color:B.adminDark}}>Course Status</div>
+          <div style={{fontSize:11,color:B.purple,marginTop:2}}>{state==="active"?"Active — students are progressing through lessons":state==="window"?`Complete — ${daysLeft(meta)} days left in access window`:"Locked — access window has closed"}</div></div>
+        {state==="active"&&<button onClick={()=>onMarkComplete()} style={{padding:"8px 14px",borderRadius:10,background:B.green,color:"white",border:"none",fontSize:12,fontWeight:600,cursor:"pointer"}}>Mark Complete</button>}
+      </div>
+      <div style={{fontSize:11,color:B.sage,fontStyle:"italic"}}>Marking complete starts the {meta?.windowDays||DEFAULT_WINDOW_DAYS}-day access window for every student in this batch.</div>
+    </div>
+
+    <div style={{background:"white",borderRadius:12,padding:"14px 15px",marginBottom:14,boxShadow:"0 2px 8px rgba(44,31,58,0.06)"}}>
+      <div style={{fontWeight:600,fontSize:14,color:B.adminDark,marginBottom:8}}>Next Online Session</div>
+      <input type="datetime-local" value={nextSession} onChange={e=>setNextSession(e.target.value)} style={{width:"100%",padding:"9px 10px",borderRadius:9,border:`1.5px solid #C5BBCE`,fontSize:13,fontFamily:"'EB Garamond',serif",marginBottom:8}}/>
+      <button onClick={saveSession} disabled={saving} style={{width:"100%",padding:"9px",borderRadius:9,background:B.adminDark,color:"white",border:"none",fontSize:12.5,cursor:"pointer"}}>Save</button>
+    </div>
+
+    <div style={{background:"white",borderRadius:12,padding:"14px 15px",boxShadow:"0 2px 8px rgba(44,31,58,0.06)"}}>
+      <div style={{fontWeight:600,fontSize:14,color:B.adminDark,marginBottom:4}}>Approved Students ({wl.length})</div>
+      <div style={{fontSize:11,color:B.purple,marginBottom:12}}>First name and surname must match exactly how students enter them.</div>
+      <div style={{display:"flex",gap:7,marginBottom:7}}>
+        <input value={newFirst} onChange={e=>setNewFirst(e.target.value)} placeholder="First name…" style={{flex:1,padding:"9px 10px",borderRadius:9,border:`1.5px solid #C5BBCE`,fontSize:13,fontFamily:"'EB Garamond',serif",color:B.adminDark,background:"white",outline:"none"}}/>
+        <input value={newSurname} onChange={e=>setNewSurname(e.target.value)} onKeyDown={e=>e.key==="Enter"&&add()} placeholder="Surname…" style={{flex:1,padding:"9px 10px",borderRadius:9,border:`1.5px solid #C5BBCE`,fontSize:13,fontFamily:"'EB Garamond',serif",color:B.adminDark,background:"white",outline:"none"}}/>
+      </div>
+      <button onClick={add} style={{width:"100%",padding:"9px 14px",borderRadius:9,background:B.adminDark,color:"white",border:"none",fontSize:13,cursor:"pointer",marginBottom:12}}>+ Add Student</button>
+      {wl.map(name=>(<div key={name} style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"9px 11px",background:"#f7f5f2",borderRadius:9,marginBottom:6}}>
+        <span style={{fontFamily:"'EB Garamond',serif",fontSize:15,color:B.adminDark}}>{name}</span>
+        <button onClick={()=>rem(name)} style={{background:"none",border:"none",color:B.red,cursor:"pointer",fontSize:15}}>✕</button>
+      </div>))}
+      {wl.length===0&&<p style={{color:B.sage,fontSize:13,fontStyle:"italic",fontFamily:"'EB Garamond',serif"}}>No students added yet.</p>}
+    </div>
+    <button onClick={doSave} disabled={saving} style={{width:"100%",marginTop:16,padding:"13px",borderRadius:12,background:saving?"#888":B.adminDark,color:"white",border:"none",fontSize:13,fontWeight:500,cursor:"pointer",letterSpacing:0.5}}>{saving?"Saving…":"Save Whitelist"}</button>
+  </div>);
+};
+
+// ── RECAP EDITOR ──
+const RecapEditor=({recap,onSave})=>{
+  const[items,setItems]=useState(recap?.items||[]);
+  const[released,setReleased]=useState(!!recap?.released);
+  const[q,setQ]=useState("");const[a,setA]=useState("");
+  const[saving,setSaving]=useState(false);const[toast,setToast]=useState(null);
+  const addItem=()=>{if(!q.trim()||!a.trim())return;setItems(p=>[...p,{q:q.trim(),a:a.trim()}]);setQ("");setA("");};
+  const remItem=i=>setItems(p=>p.filter((_,idx)=>idx!==i));
+  const save=async(publish)=>{setSaving(true);await onSave({items,released:publish!==undefined?publish:released});setSaving(false);setReleased(publish!==undefined?publish:released);setToast(publish?"Published to students ✓":"Saved ✓");};
+  return(<div style={{padding:14,paddingBottom:80}}>
+    {toast&&<Toast msg={toast} onDone={()=>setToast(null)}/>}
+    <div style={{fontFamily:"'EB Garamond',serif",fontSize:20,fontWeight:500,color:B.adminDark,marginBottom:4}}>Training Lessons Recap</div>
+    <div style={{fontSize:11.5,color:B.purple,marginBottom:14}}>{items.length} question{items.length!==1?"s":""} · {released?"Published to students":"Not yet published"}</div>
+    <div style={{background:"white",borderRadius:12,padding:"14px 15px",marginBottom:14,boxShadow:"0 2px 8px rgba(44,31,58,0.06)"}}>
+      <textarea value={q} onChange={e=>setQ(e.target.value)} placeholder="Question…" style={{width:"100%",minHeight:50,padding:"9px 10px",borderRadius:9,border:`1.5px solid #C5BBCE`,fontSize:13,fontFamily:"'EB Garamond',serif",marginBottom:8,boxSizing:"border-box",resize:"vertical"}}/>
+      <textarea value={a} onChange={e=>setA(e.target.value)} placeholder="Answer…" style={{width:"100%",minHeight:70,padding:"9px 10px",borderRadius:9,border:`1.5px solid #C5BBCE`,fontSize:13,fontFamily:"'EB Garamond',serif",marginBottom:8,boxSizing:"border-box",resize:"vertical"}}/>
+      <button onClick={addItem} style={{width:"100%",padding:"9px",borderRadius:9,background:B.adminDark,color:"white",border:"none",fontSize:12.5,cursor:"pointer"}}>+ Add Question</button>
+    </div>
+    {items.map((it,i)=>(<div key={i} style={{background:"white",borderRadius:10,padding:"11px 13px",marginBottom:8,boxShadow:"0 2px 8px rgba(44,31,58,0.06)"}}>
+      <div style={{display:"flex",justifyContent:"space-between",gap:8}}>
+        <div style={{flex:1}}><div style={{fontSize:13,fontWeight:600,color:B.adminDark,marginBottom:3}}>{i+1}. {it.q}</div><div style={{fontSize:12,color:B.purple}}>{it.a}</div></div>
+        <button onClick={()=>remItem(i)} style={{background:"none",border:"none",color:B.red,cursor:"pointer",fontSize:15,flexShrink:0}}>✕</button>
+      </div>
+    </div>))}
+    <div style={{display:"flex",gap:10,marginTop:14}}>
+      <button onClick={()=>save(false)} disabled={saving} style={{flex:1,padding:"12px",borderRadius:10,background:"white",border:`1px solid ${B.sage}`,color:B.adminDark,fontSize:13,cursor:"pointer"}}>Save Draft</button>
+      <button onClick={()=>save(true)} disabled={saving} style={{flex:1,padding:"12px",borderRadius:10,background:B.green,border:"none",color:"white",fontSize:13,fontWeight:600,cursor:"pointer"}}>Publish to Students</button>
+    </div>
+  </div>);
+};
+
+// ── RESPONSES TAB ──
+const ResponsesTab=({lessons,responses,feedback,onOpen})=>{
+  const[by,setBy]=useState("lesson");const[selL,setSelL]=useState(null);const[selS,setSelS]=useState(null);
+  const released=lessons.filter(l=>l.readingReleased);
+  const students=[...new Set(responses.map(r=>r.studentName))].sort();
+  const list=by==="lesson"?responses.filter(r=>r.lessonId===selL):responses.filter(r=>r.studentName===selS);
+  const selLesson=selL?lessons.find(l=>l.id===selL):null;
+  return(<div style={{padding:14,paddingBottom:80}}>
+    <div style={{fontFamily:"'EB Garamond',serif",fontSize:20,fontWeight:500,color:B.adminDark,marginBottom:12}}>Responses</div>
+    <div style={{display:"flex",background:"white",borderRadius:10,padding:3,marginBottom:12,boxShadow:"0 2px 8px rgba(44,31,58,0.07)"}}>
+      {["lesson","student"].map(f=>(<button key={f} onClick={()=>setBy(f)} style={{flex:1,padding:"7px",borderRadius:8,border:"none",fontSize:11,cursor:"pointer",fontWeight:500,background:by===f?B.adminDark:"none",color:by===f?"white":B.purple,textTransform:"capitalize"}}>{f==="lesson"?"By Lesson":"By Student"}</button>))}
+    </div>
+    {by==="lesson"?(<select value={selL||""} onChange={e=>setSelL(Number(e.target.value))} style={{width:"100%",padding:"10px 13px",borderRadius:11,border:`1.5px solid #C5BBCE`,fontSize:14,fontFamily:"'EB Garamond',serif",color:B.adminDark,background:"white",marginBottom:12}}>
+      <option value="">Select a lesson…</option>{released.map(l=><option key={l.id} value={l.id}>{l.lessonNumber}. {l.title}</option>)}
+    </select>):(<select value={selS||""} onChange={e=>setSelS(e.target.value)} style={{width:"100%",padding:"10px 13px",borderRadius:11,border:`1.5px solid #C5BBCE`,fontSize:14,fontFamily:"'EB Garamond',serif",color:B.adminDark,background:"white",marginBottom:12}}>
+      <option value="">Select a student…</option>{students.map(s=><option key={s} value={s}>{s}</option>)}
+    </select>)}
+    {(selL||selS)&&list.length===0&&<p style={{color:B.purple,fontSize:14,fontStyle:"italic",fontFamily:"'EB Garamond',serif"}}>No submissions yet.</p>}
+    {list.map((r,i)=>{
+      const l=lessons.find(x=>x.id===r.lessonId);
+      const hasFb=feedback.some(f=>f.lessonId===r.lessonId&&f.studentName===r.studentName);
+      const status=l?completionStatus(l,r):"on-time";
+      return(<div key={i} onClick={()=>onOpen(r)} style={{background:"white",borderRadius:12,padding:"12px 13px",marginBottom:8,boxShadow:"0 2px 8px rgba(44,31,58,0.06)",cursor:"pointer"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:3}}>
+          <div style={{fontFamily:"'EB Garamond',serif",fontSize:16,fontWeight:600,color:B.adminDark}}>{by==="lesson"?r.studentName:`Lesson ${r.lessonId} — ${l?.title||""}`}</div>
+          <div style={{display:"flex",alignItems:"center",gap:6}}>
+            {hasFb&&<span style={{fontSize:9,background:"#fdf3d0",color:"#8a6800",padding:"2px 7px",borderRadius:8,fontWeight:600}}>Feedback ✓</span>}
+            <span style={{background:"#ede9f2",borderRadius:9,padding:"3px 9px",fontSize:11,fontWeight:600,color:B.gold}}>{r.score}/{l?.quiz?.mcQuestions?.length||"?"}</span>
+          </div>
+        </div>
+        <div style={{fontSize:9.5,color:B.purple,marginBottom:5}}>{fmtDT(r.submittedAt)}</div>
+        <div style={{marginBottom:5}}><StatusPill status={status}/></div>
+        {r.reflections?.[0]&&<div style={{fontFamily:"'EB Garamond',serif",fontStyle:"italic",fontSize:13,color:B.sage,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>"{r.reflections[0]}"</div>}
+      </div>);
+    })}
+  </div>);
+};
+
+// ── FEEDBACK WRITER ──
+const FeedbackWriter=({lesson,response,existingFb,onBack})=>{
+  const[overall,setOverall]=useState(existingFb?.overall||{stamp:null,note:"",resourceTitle:"",resourceUrl:""});
+  const[rFb,setRFb]=useState(existingFb?.reflections||{});
+  const[saving,setSaving]=useState(false);const[toast,setToast]=useState(null);
+  const rfPs=lesson?.quiz?.reflections||[];
+  const doSave=async()=>{setSaving(true);const ok=await saveFeedback(response.uid,response.lessonId,{overall,reflections:rFb,studentName:response.studentName,lessonId:response.lessonId,uid:response.uid,savedAt:new Date().toISOString()});setSaving(false);setToast(ok?"Feedback saved ✓":"Save failed");if(ok)setTimeout(onBack,1200);};
+  const ta={width:"100%",padding:"9px 11px",borderRadius:9,border:`1.5px solid ${B.sage}`,fontSize:13,fontFamily:"'EB Garamond',serif",color:B.adminDark,background:"white",resize:"none",minHeight:60,lineHeight:1.6,marginBottom:8,boxSizing:"border-box"};
+  return(<div style={{minHeight:"100vh",background:B.linen,display:"flex",flexDirection:"column"}}>
+    {toast&&<Toast msg={toast} onDone={()=>setToast(null)}/>}
+    <AppHeader bg={B.adminDark} admin onBack={onBack} sub={COURSE_NAME}/>
+    <div style={{flex:1,overflow:"auto",padding:14}}>
+      <div style={{background:"white",borderRadius:11,padding:"11px 13px",marginBottom:12,boxShadow:"0 2px 8px rgba(44,31,58,0.06)"}}>
+        <div style={{fontFamily:"'EB Garamond',serif",fontSize:17,fontWeight:600,color:B.adminDark,marginBottom:2}}>{response.studentName}</div>
+        <div style={{fontSize:9.5,color:B.purple}}>Lesson {response.lessonId} · {fmtDT(response.submittedAt)} · Score {response.score}/{lesson?.quiz?.mcQuestions?.length||0}</div>
+      </div>
+      <div style={{background:"white",borderRadius:11,padding:"13px 14px",marginBottom:12,border:"1.5px dashed #C5BBCE"}}>
+        <SL c="Overall Feedback" color={B.green}/>
+        <div style={{fontSize:9,fontWeight:600,letterSpacing:1.5,textTransform:"uppercase",color:B.purple,marginBottom:7}}>Choose a stamp</div>
+        <StampSel selected={overall.stamp} onSelect={s=>setOverall(p=>({...p,stamp:s}))}/>
+        {overall.stamp==="seeds"&&<div style={{background:"#fdf3d0",borderRadius:9,padding:"9px 11px",marginBottom:8,border:"1px solid #E0B51530"}}>
+          <div style={{fontSize:8.5,letterSpacing:1.5,textTransform:"uppercase",color:"#8a6800",fontWeight:600,marginBottom:5}}>Add a resource</div>
+          <input value={overall.resourceTitle} onChange={e=>setOverall(p=>({...p,resourceTitle:e.target.value}))} placeholder="Title…" style={{...ta,minHeight:"auto",marginBottom:5,fontSize:12}}/>
+          <input value={overall.resourceUrl} onChange={e=>setOverall(p=>({...p,resourceUrl:e.target.value}))} placeholder="Link (optional)…" style={{...ta,minHeight:"auto",marginBottom:0,fontSize:12}}/>
+        </div>}
+        <textarea value={overall.note} onChange={e=>setOverall(p=>({...p,note:e.target.value}))} placeholder="Write your overall feedback…" style={ta}/>
+        <button onClick={doSave} disabled={saving} style={{width:"100%",padding:"11px",borderRadius:10,background:B.adminDark,color:"white",border:"none",fontSize:12,fontWeight:500,cursor:"pointer",letterSpacing:0.5}}>{saving?"Saving…":"Send Feedback"}</button>
+      </div>
+      {rfPs.map((prompt,i)=>{
+        const rf=rFb[i]||{stamp:null,note:"",resourceTitle:"",resourceUrl:""};
+        return(<div key={i} style={{background:"white",borderRadius:11,padding:"13px 14px",marginBottom:12,boxShadow:"0 2px 8px rgba(44,31,58,0.06)"}}>
+          <SL c={`Reflection ${i+1}`} color={B.green}/>
+          <div style={{fontFamily:"'EB Garamond',serif",fontStyle:"italic",fontSize:13,color:B.purple,marginBottom:6,lineHeight:1.5}}>{prompt}</div>
+          <div style={{fontFamily:"'EB Garamond',serif",fontSize:14,color:B.adminDark,lineHeight:1.7,padding:"8px 10px",background:"#f7f5f2",borderRadius:8,marginBottom:10}}>{response.reflections?.[i]||<em style={{color:B.sage}}>No response</em>}</div>
+          <StampSel selected={rf.stamp} onSelect={s=>setRFb(p=>({...p,[i]:{...rf,stamp:s}}))}/>
+          {rf.stamp==="seeds"&&<div style={{background:"#fdf3d0",borderRadius:9,padding:"9px 11px",marginBottom:8,border:"1px solid #E0B51530"}}>
+            <input value={rf.resourceTitle} onChange={e=>setRFb(p=>({...p,[i]:{...rf,resourceTitle:e.target.value}}))} placeholder="Resource title…" style={{...ta,minHeight:"auto",marginBottom:5,fontSize:12}}/>
+            <input value={rf.resourceUrl} onChange={e=>setRFb(p=>({...p,[i]:{...rf,resourceUrl:e.target.value}}))} placeholder="Link…" style={{...ta,minHeight:"auto",marginBottom:0,fontSize:12}}/>
+          </div>}
+          <textarea value={rf.note} onChange={e=>setRFb(p=>({...p,[i]:{...rf,note:e.target.value}}))} placeholder="Write your note…" style={{...ta,minHeight:50}}/>
+        </div>);
+      })}
+    </div>
+  </div>);
+};
+
+// ── STUDENT PROGRESS ──
+const ProgressTab=({lessons,responses,whitelist})=>{
+  const[exp,setExp]=useState(null);
+  const rel=lessons.filter(l=>l.readingReleased).length;
+  const students=whitelist||[];
+  const Circle=({f})=>(<svg width="8" height="8" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill={f?"#A39C0F":"none"} stroke={f?"#A39C0F":"#C5BBCE"} strokeWidth="1.5"/></svg>);
+  return(<div style={{padding:14,paddingBottom:80}}>
+    <div style={{fontFamily:"'EB Garamond',serif",fontSize:20,fontWeight:500,color:B.adminDark,marginBottom:4}}>Student Progress</div>
+    <div style={{fontSize:9.5,color:B.purple,marginBottom:12}}>{students.length} students · {rel} of {lessons.length} lessons released</div>
+    <div style={{background:"white",borderRadius:12,padding:"11px 13px",marginBottom:12,display:"flex",justifyContent:"space-around",boxShadow:"0 2px 8px rgba(44,31,58,0.06)"}}>
+      {[{n:students.length,l:"Students",c:B.adminDark},{n:students.filter(s=>responses.filter(r=>r.studentName===s).length>=rel).length,l:"On Track",c:B.green},{n:students.filter(s=>{const c=responses.filter(r=>r.studentName===s).length;return c<rel&&c>0;}).length,l:"Pending",c:B.gold},{n:students.filter(s=>responses.filter(r=>r.studentName===s).length===0&&rel>0).length,l:"Behind",c:B.red}].map(s=>(<div key={s.l} style={{textAlign:"center"}}>
+        <div style={{fontFamily:"'EB Garamond',serif",fontSize:20,fontWeight:600,color:s.c,lineHeight:1}}>{s.n}</div>
+        <div style={{fontSize:8,letterSpacing:1.5,textTransform:"uppercase",color:B.purple,marginTop:2}}>{s.l}</div>
+      </div>))}
+    </div>
+    <div style={{display:"flex",gap:10,marginBottom:12,flexWrap:"wrap",justifyContent:"center"}}>
+      {[{c:"#A39C0F",l:"Reading"},{c:"#A39C0F",l:"Summary"},{c:"#A39C0F",l:"Quiz"},{c:"none",l:"Pending"}].map((x,i)=>(<div key={i} style={{display:"flex",alignItems:"center",gap:4}}>
+        <svg width="9" height="9" viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" fill={x.c} stroke={x.c==="none"?"#C5BBCE":x.c} strokeWidth="1.5"/></svg>
+        <span style={{fontSize:9,color:B.purple}}>{x.l}</span>
+      </div>))}
+    </div>
+    {students.length===0&&<p style={{color:B.purple,fontSize:14,fontStyle:"italic",fontFamily:"'EB Garamond',serif"}}>No students registered yet.</p>}
+    {students.map(name=>{
+      const sub=responses.filter(r=>r.studentName===name);
+      const done=sub.length;const avg=sub.length?Math.round((sub.reduce((a,r)=>a+(r.score||0),0)/sub.length)*10)/10:null;
+      const pct=rel>0?Math.round((done/rel)*100):0;const isExp=exp===name;
+      const streak=computeStreak(lessons,sub);
+      const prog=lessons.map(l=>{const r=sub.find(x=>x.lessonId===l.id);return{reading:l.readingReleased,summary:l.summaryReleased,quiz:!!r,status:completionStatus(l,r)};});
+      return(<div key={name} style={{background:"white",borderRadius:13,marginBottom:9,boxShadow:"0 2px 8px rgba(44,31,58,0.06)",overflow:"hidden"}}>
+        <div onClick={()=>setExp(isExp?null:name)} style={{padding:"12px 13px",cursor:"pointer"}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
+            <div style={{fontFamily:"'EB Garamond',serif",fontSize:16,fontWeight:600,color:B.adminDark}}>{name}</div>
+            <div style={{display:"flex",alignItems:"center",gap:8}}>
+              {streak>0&&<span style={{background:"#F5F4E1",color:B.green,borderRadius:8,padding:"2px 8px",fontSize:9.5,fontWeight:600}}>🔥 {streak}</span>}
+              {avg&&<span style={{background:"#fdf3d0",color:"#8a6800",borderRadius:8,padding:"2px 8px",fontSize:9.5,fontWeight:600}}>Avg {avg}/10</span>}
+              <span style={{color:"#C5BBCE",fontSize:13,display:"inline-block",transform:isExp?"rotate(90deg)":"none",transition:"transform 0.2s"}}>›</span>
+            </div>
+          </div>
+          <div style={{height:4,background:"#f0ede8",borderRadius:4,marginBottom:4}}><div style={{height:4,borderRadius:4,background:`linear-gradient(to right,${B.green},${B.gold})`,width:`${pct}%`}}/></div>
+          <div style={{fontSize:9,color:B.purple}}>{done} / {rel} lessons · quiz submitted</div>
+        </div>
+        {isExp&&<div style={{padding:"0 13px 12px",borderTop:"1px solid #f0ede8"}}>
+          <div style={{fontSize:8.5,letterSpacing:2,textTransform:"uppercase",color:B.purple,fontWeight:600,padding:"9px 0 7px",textAlign:"center"}}>Lesson by Lesson — All {lessons.length}</div>
+          <div style={{display:"flex",flexWrap:"wrap",gap:5,justifyContent:"center"}}>
+            {prog.map((p,i)=>(<div key={i} style={{display:"flex",flexDirection:"column",alignItems:"center",gap:2}}>
+              <div style={{fontSize:7.5,color:"#8A7099"}}>{`L${i+1}`}</div>
+              <div style={{display:"flex",gap:2}}><Circle f={p.reading}/><Circle f={p.summary}/><Circle f={p.quiz}/></div>
+            </div>))}
+          </div>
+        </div>}
+      </div>);
+    })}
+  </div>);
+};
+
+// ── ADMIN DASHBOARD ──
+const AdminDashboard=({batchId,batchMeta,lessons,responses,feedback,whitelist,recap,extensionRequests,onSaveLesson,onSaveWhitelist,onMarkComplete,onSetNextSession,onResolveExtension,onSaveRecap,onRefresh,onBackToBatches})=>{
+  const[tab,setTab]=useState("lessons");const[editing,setEditing]=useState(null);const[openResp,setOpenResp]=useState(null);
+  if(editing){const cur=lessons.find(l=>l.id===editing.id)||editing;return<LessonEdit lesson={cur} onSave={async upd=>{const ok=await onSaveLesson(upd);setEditing(upd);return ok;}} onBack={()=>{setEditing(null);onRefresh();}}/>;}
+  if(openResp){const l=lessons.find(x=>x.id===openResp.lessonId);const fb=feedback.find(f=>f.lessonId===openResp.lessonId&&f.studentName===openResp.studentName);return<FeedbackWriter lesson={l} response={openResp} existingFb={fb} onBack={()=>{setOpenResp(null);onRefresh();}}/>;}
+  const requestCount=Object.keys(extensionRequests||{}).length;
+  const adminTabs=[{id:"lessons",label:"Lessons",icon:<IBook/>},{id:"responses",label:"Responses",icon:<IDoc/>},{id:"progress",label:"Progress",icon:<IPeople/>}];
+  return(<div style={{minHeight:"100vh",background:B.linen,display:"flex",flexDirection:"column"}}>
+    <AppHeader bg={B.adminDark} admin sub={`${batchMeta?.name||""}`} onBack={onBackToBatches}/>
+    <div style={{flex:1,overflow:"auto"}}>
+      {tab==="lessons"&&<div style={{padding:14,paddingBottom:80}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+          <div style={{fontFamily:"'EB Garamond',serif",fontSize:20,fontWeight:500,color:B.adminDark}}>All Lessons</div>
+          <div style={{display:"flex",gap:8}}>
+            <button onClick={()=>setTab("recap")} style={{padding:"6px 10px",borderRadius:8,border:`1px solid ${B.sage}`,background:"white",color:B.purple,fontSize:11,cursor:"pointer"}}>Recap</button>
+            <button onClick={()=>setTab("settings")} style={{padding:"6px 10px",borderRadius:8,border:`1px solid ${B.sage}`,background:requestCount>0?"#FBEDED":"white",color:requestCount>0?"#a55":B.purple,fontSize:11,cursor:"pointer"}}>⚙ Settings{requestCount>0?` (${requestCount})`:""}</button>
+            <button onClick={onRefresh} style={{padding:"6px 10px",borderRadius:8,border:`1px solid ${B.sage}`,background:"white",color:B.purple,fontSize:11,cursor:"pointer"}}>↻</button>
+          </div>
+        </div>
+        {["Released","Reading Live","Scheduled","Draft"].map(grp=>{
+          const ls=lessons.filter(l=>lessonStatus(l)===grp);if(ls.length===0)return null;
+          return(<div key={grp}><div style={{fontSize:8.5,letterSpacing:2.5,textTransform:"uppercase",color:B.purple,fontWeight:600,margin:"14px 0 8px"}}>{grp}</div>
+            {ls.map(l=>(<div key={l.id} onClick={()=>setEditing(l)} style={{background:"white",borderRadius:12,padding:"12px 14px",marginBottom:8,display:"flex",alignItems:"center",justifyContent:"space-between",cursor:"pointer",boxShadow:"0 2px 8px rgba(44,31,58,0.07)"}}>
+              <div style={{flex:1,minWidth:0,marginRight:10}}>
+                <div style={{fontWeight:600,fontSize:15,color:B.adminDark,fontFamily:"'EB Garamond',serif",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{l.lessonNumber}. {l.title}</div>
+                <div style={{fontSize:10,color:B.purple,marginTop:2}}>{l.readingReleased?`Released ${l.readingReleaseDate||""}`:l.readingScheduledDate?`Scheduled ${fmtDate(l.readingScheduledDate)}`:"Not yet scheduled"}{l.dueAt?` · Due ${fmtDT(l.dueAt)}`:""}</div>
+              </div>
+              <div style={{display:"flex",alignItems:"center",gap:8}}><Badge status={lessonStatus(l)}/><span style={{color:"#C5BBCE",fontSize:14}}>›</span></div>
+            </div>))}
+          </div>);
+        })}
+      </div>}
+      {tab==="responses"&&<ResponsesTab lessons={lessons} responses={responses} feedback={feedback} onOpen={r=>setOpenResp(r)}/>}
+      {tab==="progress"&&<ProgressTab lessons={lessons} responses={responses} whitelist={whitelist}/>}
+      {tab==="recap"&&<><button onClick={()=>setTab("lessons")} style={{margin:"14px 0 0 14px",padding:"6px 12px",borderRadius:8,border:`1px solid ${B.sage}`,background:"white",color:B.purple,fontSize:11,cursor:"pointer"}}>← Lessons</button><RecapEditor recap={recap} onSave={onSaveRecap}/></>}
+      {tab==="settings"&&<><button onClick={()=>setTab("lessons")} style={{margin:"14px 0 0 14px",padding:"6px 12px",borderRadius:8,border:`1px solid ${B.sage}`,background:"white",color:B.purple,fontSize:11,cursor:"pointer"}}>← Lessons</button><AdminSettings batchId={batchId} meta={batchMeta} whitelist={whitelist} extensionRequests={extensionRequests} onSaveWhitelist={onSaveWhitelist} onMarkComplete={onMarkComplete} onSetNextSession={onSetNextSession} onResolveExtension={onResolveExtension}/></>}
+    </div>
+    {tab!=="settings"&&tab!=="recap"&&<BottomNav tabs={adminTabs} active={tab} onSelect={setTab} bg={B.adminDark} ac={B.gold}/>}
+  </div>);
+};
+
+// ── LESSON VIEW (Student) ──
+const LessonView=({lesson,studentName,responses,feedback,onSubmitQuiz,readOnly=false})=>{
+  const existing=responses.find(r=>r.lessonId===lesson.id&&r.studentName===studentName);
+  const[mcA,setMcA]=useState(existing?.mcAnswers||[]);
+  const[reflT,setReflT]=useState(existing?.reflections||(lesson.quiz?.reflections||[]).map(()=>""));
+  const[submitted,setSubmitted]=useState(!!existing);
+  const[submitting,setSubmitting]=useState(false);
+  const[showAllQ,setShowAllQ]=useState(false);const[showAllR,setShowAllR]=useState(false);
+  const mcQs=lesson.quiz?.mcQuestions||[];const rfPs=lesson.quiz?.reflections||[];
+  const score=submitted?mcQs.reduce((s,q,i)=>s+(mcA[i]===q.correct?1:0),0):null;
+  const myFb=feedback.find(f=>f.lessonId===lesson.id&&f.studentName===studentName);
+  const showSum=readOnly||lesson.summaryReleased;const showQ=readOnly||lesson.quizReleased;
+  const submit=async()=>{if(mcQs.length>0&&mcA.length<mcQs.length){alert("Please answer all questions.");return;}setSubmitting(true);const sc=mcQs.reduce((s,q,i)=>s+(mcA[i]===q.correct?1:0),0);await onSubmitQuiz({lessonId:lesson.id,studentName,submittedAt:new Date().toISOString(),mcAnswers:mcA,score:sc,reflections:reflT});setSubmitting(false);setSubmitted(true);};
+  const RP=({i,q})=>{const sel=mcA[i]??null;const opts=q.options.map((opt,j)=>{const iC=j===q.correct,iS=j===sel;let bg="white",border=`1px solid ${B.sage}`;if(submitted){if(iC){bg="#f0faf0";border=`1px solid #A39C0F30`;}if(iS&&!iC){bg="#fff0f0";border=`1px solid #C0392B25`;}}else if(iS){bg="rgba(163,156,15,0.1)";border=`1px solid ${B.green}`;}
+    return(<div key={j} onClick={()=>{if(!submitted&&!readOnly){const a=[...mcA];a[i]=j;setMcA(a);}}} style={{display:"flex",alignItems:"center",gap:7,borderRadius:8,padding:"7px 10px",marginBottom:4,border,background:bg,cursor:submitted||readOnly?"default":"pointer"}}>
+      {submitted?(iC?<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#A39C0F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>:iS?<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#C0392B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>:<div style={{width:10,height:10,borderRadius:"50%",border:"1.5px solid #C5BBCE",flexShrink:0}}/>):<div style={{width:10,height:10,borderRadius:"50%",border:`1.5px solid ${iS?B.green:"#C5BBCE"}`,background:iS?"rgba(163,156,15,0.3)":"none",flexShrink:0}}/>}
+      <span style={{fontFamily:"'EB Garamond',serif",fontSize:13.5,fontWeight:submitted&&iC?600:400,color:submitted&&iS&&!iC?"#C0392B":submitted&&iC?B.darkPurple:"#5B4969"}}>{opt}</span>
+      {submitted&&iS&&!iC&&<span style={{fontSize:8,color:"#C0392B",marginLeft:2}}>your answer</span>}
+    </div>);});
+    return(<div style={{marginBottom:12}}><div style={{fontSize:12,color:B.darkPurple,fontWeight:500,marginBottom:6,lineHeight:1.4}}>{i+1}. {q.question}</div>{opts}</div>);};
+
+  return(<div style={{padding:"18px 16px 40px",fontFamily:"'EB Garamond',serif"}} className="fade-in">
+    {myFb&&<div style={{background:`linear-gradient(135deg,${B.darkPurple},#7B6B8A)`,borderRadius:12,padding:"11px 13px",marginBottom:14,display:"flex",alignItems:"center",justifyContent:"center",gap:9,textAlign:"center"}}>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.85)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <div><div style={{fontSize:11,fontWeight:600,color:"white",marginBottom:2}}>Your teacher has left feedback</div><div style={{fontSize:10,color:"rgba(255,255,255,0.65)"}}>Lesson {lesson.lessonNumber} — {lesson.title}</div></div>
+    </div>}
+    <SL c={`Lesson ${lesson.lessonNumber} · Pre-Class Reading`}/>
+    <h1 style={{fontSize:26,color:B.darkPurple,fontWeight:600,margin:"0 0 16px",lineHeight:1.2}}>{lesson.title}</h1>
+    {lesson.reading?<div className="prose-reading" dangerouslySetInnerHTML={{__html:lesson.reading}}/>:<p style={{color:B.sage,fontStyle:"italic",fontSize:16}}>Reading not yet available.</p>}
+    <Div/><SL c="Session Summary"/>
+    {showSum?lesson.summary?<div style={{background:"rgba(163,156,15,0.07)",borderRadius:12,padding:"16px 18px",border:`1px solid ${B.sage}30`}}><div className="prose-reading" dangerouslySetInnerHTML={{__html:lesson.summary}}/></div>:<p style={{color:B.sage,fontStyle:"italic",fontSize:15}}>Summary not yet available.</p>
+      :<div style={{background:"rgba(138,112,153,0.07)",borderRadius:12,padding:"16px 18px",border:`1px dashed ${B.sage}`,textAlign:"center"}}><p style={{color:B.purple,fontSize:16,fontStyle:"italic"}}>The session summary will appear here after class.</p><button style={{width:"100%",marginTop:10,padding:"11px",borderRadius:10,background:B.darkPurple,color:"white",border:"none",fontSize:12,fontWeight:400,opacity:0.55,cursor:"default",letterSpacing:0.6}}>Available After Class</button></div>}
+    <Div/><SL c="Quiz & Reflections"/>
+    {showQ?(submitted?(<>
+      <div style={{background:`linear-gradient(135deg,${B.darkPurple},#7B6B8A)`,borderRadius:14,padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+        <div><div style={{fontFamily:"'EB Garamond',serif",fontSize:26,fontWeight:500,color:"white",lineHeight:1}}>{score}/{mcQs.length}</div><div style={{fontSize:8.5,letterSpacing:2,textTransform:"uppercase",color:"rgba(255,255,255,0.5)",marginTop:3}}>Quiz Score</div></div>
+        <div style={{textAlign:"right"}}><div style={{fontSize:11,color:"rgba(255,255,255,0.65)",marginBottom:4}}><span style={{color:"#d4af37",fontWeight:600}}>{score} correct</span></div><div style={{fontSize:11,color:"rgba(255,255,255,0.65)"}}><span style={{color:"#f4a58a",fontWeight:600}}>{mcQs.length-score} incorrect</span></div></div>
+      </div>
+      {myFb?.overall?.stamp&&<div style={{background:"white",borderRadius:11,padding:"12px 13px",marginBottom:12,borderLeft:`3px solid ${B.metalGold}`,boxShadow:"0 2px 8px rgba(91,73,105,0.07)"}}>
+        <div style={{fontSize:8.5,letterSpacing:1.5,textTransform:"uppercase",color:B.purple,fontWeight:600,marginBottom:7}}>From your teacher</div>
+        <StampShow stampId={myFb.overall.stamp}/>
+        {myFb.overall.note&&<div style={{fontFamily:"'EB Garamond',serif",fontSize:14,color:B.adminDark,lineHeight:1.7,marginBottom:6}}>{myFb.overall.note}</div>}
+        {myFb.overall.resourceTitle&&<div style={{background:"#f7f5f2",borderRadius:8,padding:"8px 10px",display:"flex",alignItems:"center",gap:7}}>
+          <IBook stroke={B.green} size={13}/><span style={{fontSize:11,color:B.darkPurple,flex:1}}>{myFb.overall.resourceTitle}</span>
+          {myFb.overall.resourceUrl&&<a href={myFb.overall.resourceUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:10,color:B.green,fontWeight:600,textDecoration:"none"}}>Open ↗</a>}
+        </div>}
+      </div>}
+      <SL c="QUIZ" color={B.darkPurple}/>
+      {(showAllQ?mcQs:mcQs.slice(0,1)).map((q,i)=><RP key={i} i={i} q={q}/>)}
+      {mcQs.length>1&&<button onClick={()=>setShowAllQ(v=>!v)} style={{width:"100%",padding:"10px",borderRadius:10,background:"white",color:B.darkPurple,border:"none",fontSize:12,fontWeight:500,cursor:"pointer",boxShadow:"0 2px 8px rgba(91,73,105,0.08)",marginBottom:14}}>{showAllQ?"Hide questions ↑":`Review all ${mcQs.length} questions ↓`}</button>}
+      <Div/><SL c="REFLECTIONS" color={B.darkPurple}/>
+      {(showAllR?rfPs:rfPs.slice(0,1)).map((prompt,i)=>{const fb=myFb?.reflections?.[i];return(<div key={i} style={{marginBottom:12}}>
+        <div style={{fontSize:12,color:B.darkPurple,fontWeight:500,marginBottom:6}}>{prompt}</div>
+        <div style={{background:B.linen,borderRadius:10,padding:"10px 13px",fontFamily:"'EB Garamond',serif",fontSize:15,color:B.darkPurple,lineHeight:1.7,marginBottom:fb?.stamp?8:0}}>{reflT[i]||<em style={{color:B.sage}}>No response.</em>}</div>
+        {fb?.stamp&&<div style={{background:"white",borderRadius:10,padding:"10px 12px",borderLeft:`3px solid ${B.metalGold}`,marginTop:6}}>
+          <div style={{fontSize:8.5,letterSpacing:1.5,textTransform:"uppercase",color:B.purple,fontWeight:600,marginBottom:6}}>From your teacher</div>
+          <StampShow stampId={fb.stamp}/>
+          {fb.note&&<div style={{fontFamily:"'EB Garamond',serif",fontSize:13,color:B.adminDark,lineHeight:1.65,marginBottom:6}}>{fb.note}</div>}
+        </div>}
+      </div>);})}
+      {rfPs.length>1&&<button onClick={()=>setShowAllR(v=>!v)} style={{width:"100%",padding:"10px",borderRadius:10,background:"white",color:B.darkPurple,border:"none",fontSize:12,fontWeight:500,cursor:"pointer",boxShadow:"0 2px 8px rgba(91,73,105,0.08)"}}>{showAllR?"Hide Reflections ↑":"Show Remaining Reflections ↓"}</button>}
+    </>):(mcQs.length>0||rfPs.length>0?(<>
+      {mcQs.map((q,i)=><RP key={i} i={i} q={q}/>)}
+      {rfPs.map((prompt,i)=>(<div key={i} style={{marginBottom:14}}>
+        <div style={{fontSize:13,color:B.darkPurple,fontWeight:500,marginBottom:8}}>{prompt}</div>
+        <textarea value={reflT[i]||""} rows={4} onChange={e=>{const r=[...reflT];r[i]=e.target.value;setReflT(r);}} placeholder="Write your reflection…" style={{width:"100%",padding:"11px 13px",borderRadius:10,border:`1px solid ${B.sage}`,fontFamily:"'EB Garamond',serif",fontSize:16,resize:"vertical",boxSizing:"border-box",background:"white"}}/>
+      </div>))}
+      {!readOnly&&<button onClick={submit} disabled={submitting} style={{width:"100%",padding:"13px",borderRadius:10,background:submitting?"#888":B.green,color:"white",border:"none",fontSize:14,fontWeight:500,cursor:submitting?"wait":"pointer",marginTop:4,letterSpacing:0.5}}>{submitting?"Submitting…":"Submit Quiz"}</button>}
+    </>):<p style={{color:B.sage,fontStyle:"italic",fontSize:15}}>No quiz added yet.</p>))
+    :<div style={{background:"rgba(138,112,153,0.07)",borderRadius:12,padding:"16px 18px",border:`1px dashed ${B.sage}`,textAlign:"center"}}><p style={{color:B.purple,fontSize:16,fontStyle:"italic"}}>The quiz will be available after class.</p><button style={{width:"100%",marginTop:10,padding:"11px",borderRadius:10,background:B.darkPurple,color:"white",border:"none",fontSize:12,fontWeight:400,opacity:0.55,cursor:"default",letterSpacing:0.6}}>Available After Class</button></div>}
+    {lesson.resources?.length>0&&lesson.resourcesReleased&&(<><Div/><SL c="Recommended Resources"/>
+      {lesson.resources.map((r,i)=>(<div key={i} style={{background:"white",borderRadius:12,padding:"12px 14px",marginBottom:8,border:`1px solid ${B.sage}25`,boxShadow:"0 2px 8px rgba(91,73,105,0.06)"}}>
+        <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",gap:10}}>
+          <div style={{flex:1}}><div style={{fontWeight:500,fontSize:13,color:B.darkPurple,marginBottom:4}}>{r.title}</div>{r.note&&<div style={{fontSize:12,color:B.sage,marginBottom:6,fontStyle:"italic",lineHeight:1.5}}>{r.note}</div>}<TypePill type={r.type}/></div>
+          {r.url&&<a href={r.url} target="_blank" rel="noopener noreferrer" style={{color:B.green,fontSize:12,fontWeight:600,textDecoration:"none",whiteSpace:"nowrap"}}>Open ↗</a>}
+        </div>
+      </div>))}
+    </>)}
+  </div>);
+};
+
+// ── STUDENT DASHBOARD ──
+// Reminder banner logic — driven by real data (due dates, next session), not a fixed calendar.
+const ReminderBanner=({latest,myResp,batchMeta})=>{
+  const submitted=latest?myResp.some(r=>r.lessonId===latest.id):false;
+  const dueAt=latest?.dueAt?new Date(latest.dueAt):null;
+  const hoursLeft=dueAt?(dueAt.getTime()-Date.now())/3600000:null;
+  let state=null;
+  if(latest&&!submitted&&hoursLeft!==null&&hoursLeft<=24&&hoursLeft>-100000){
+    state={Icon:IconQuizDue,color:"#C97B7B",bg:"#FBEDED",title:"Submit your quiz tonight",body:"Submit your quiz and reflection before the deadline to keep your streak going."};
+  }else if(latest&&!submitted&&latest.readingReleaseDate){
+    const releasedRecently=(Date.now()-new Date(latest.readingReleaseDate.split(" ").length>1?latest.readingReleaseDate:Date.now()).getTime())<86400000;
+    state=releasedRecently?
+      {Icon:IconNotebook,color:B.purple,bg:"#F6EFF3",title:"Today Session's materials are up",body:"Lesson notes, quiz, and reflection questions are ready whenever you are."}:
+      {Icon:IconNotebook,color:B.gold,bg:"#FBF3DC",title:"Time to read",body:"Take a little time this week to sit with the reading before the quiz is due."};
+  }else if(batchMeta?.nextSessionAt){
+    const d=new Date(batchMeta.nextSessionAt);
+    state={Icon:IconOnlineSession,color:B.green,bg:"#F5F4E1",title:`Next online session: ${fmtDT(batchMeta.nextSessionAt)}`,body:"This week's pre-reading is now available — a gentle place to begin before we meet."};
+  }
+  if(!state)return null;
+  const{Icon}=state;
+  return(<div style={{background:state.bg,borderRadius:14,padding:"14px 15px",display:"flex",gap:12,margin:"14px 14px 0",alignItems:"flex-start"}}>
+    <div style={{width:38,height:38,borderRadius:"50%",background:B.purple,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><Icon color="white" size={18}/></div>
+    <div style={{flex:1}}><div style={{fontSize:13.5,fontWeight:600,color:B.darkPurple,marginBottom:2,fontFamily:"'EB Garamond',serif"}}>{state.title}</div><div style={{fontSize:11.5,color:B.purple,lineHeight:1.5}}>{state.body}</div></div>
+  </div>);
+};
+
+const StreakCard=({streak})=>(
+  <div style={{display:"flex",alignItems:"center",gap:12,margin:"14px 14px 0",background:streak>0?"#FBF3DC":"#F5F4E1",border:`1px solid ${streak>0?"#E4CB84":"#D9D48A"}`,borderRadius:14,padding:"12px 15px"}}>
+    <div style={{width:44,height:44,borderRadius:"50%",background:B.purple,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}><IconSprout color="white" size={24}/></div>
+    <div><div style={{fontSize:16,fontWeight:600,color:B.darkPurple,fontFamily:"'EB Garamond',serif"}}>{streak>0?`${streak} week${streak!==1?"s":""} in a row`:"Beginning again"}</div><div style={{fontSize:11,color:B.purple}}>{streak>0?"Keep going — submit on time to continue.":"Complete a lesson on time to start your streak."}</div></div>
+  </div>
+);
+
+const JourneyTimeline=({lessons,myResp,onOpen})=>{
+  const released=lessons.filter(l=>l.readingReleased).sort((a,b)=>a.lessonNumber-b.lessonNumber);
+  if(released.length===0)return<p style={{color:B.purple,fontSize:15,fontStyle:"italic",fontFamily:"'EB Garamond',serif"}}>No lessons released yet.</p>;
+  return(<div>
+    {released.map((l,i)=>{
+      const resp=myResp.find(r=>r.lessonId===l.id);
+      const status=completionStatus(l,resp);
+      const s=STATUS_STYLE[status];
+      return(<div key={l.id} style={{display:"flex",gap:14}}>
+        <div style={{display:"flex",flexDirection:"column",alignItems:"center"}}>
+          <div onClick={()=>onOpen(l)} style={{width:38,height:38,borderRadius:"50%",background:resp?B.purple:"white",border:`2px solid ${resp?B.purple:"#D8D0DE"}`,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",flexShrink:0}}>
+            {resp?<IconCheck color="white" size={15}/>:<span style={{fontSize:12,color:B.purple,fontWeight:600}}>{l.lessonNumber}</span>}
+          </div>
+          {i<released.length-1&&<div style={{width:2,flex:1,background:"#E4DEE9",minHeight:22}}/>}
+        </div>
+        <div style={{paddingBottom:22,paddingTop:4,cursor:"pointer"}} onClick={()=>onOpen(l)}>
+          <div style={{fontSize:14,color:B.darkPurple,fontWeight:600,fontFamily:"'EB Garamond',serif"}}>{l.lessonNumber}. {l.title}</div>
+          <div style={{marginTop:4}}><StatusPill status={status}/></div>
+        </div>
+      </div>);
+    })}
+  </div>);
+};
+
+const JournalTab=({lessons,journal,onSave})=>{
+  const released=lessons.filter(l=>l.readingReleased).sort((a,b)=>a.lessonNumber-b.lessonNumber);
+  const[selected,setSelected]=useState(released[0]?.id||null);
+  const draft=journal[selected]||{text:"",images:[]};
+  const[text,setText]=useState(draft.text||"");
+  const[saved,setSaved]=useState(false);
+  useEffect(()=>{setText((journal[selected]||{}).text||"");setSaved(false);},[selected]);
+  if(released.length===0)return<p style={{color:B.purple,fontSize:15,fontStyle:"italic",fontFamily:"'EB Garamond',serif"}}>Your journal will open once your first lesson is released.</p>;
+  const save=async()=>{await onSave(selected,{...draft,text});setSaved(true);setTimeout(()=>setSaved(false),1800);};
+  return(<div>
+    <div style={{background:"#F8F4EF",borderRadius:12,padding:"13px 15px",marginBottom:14,fontSize:12,color:B.purple,lineHeight:1.6}}>
+      This is your private page for your own reflections and collections from the training. Reflect on your own thoughts about each lesson - no one, not even your teacher, can see what you write here. Think of it as your personal journal, kept safe for your own future reflection.
+    </div>
+    <div style={{display:"flex",gap:12}}>
+      <div style={{width:110,flexShrink:0}}>
+        {released.map(l=>(<div key={l.id} onClick={()=>setSelected(l.id)} style={{padding:"9px 10px",borderRadius:8,cursor:"pointer",background:selected===l.id?"#F1EAF0":"transparent",marginBottom:2}}>
+          <div style={{fontSize:11.5,color:B.darkPurple,fontWeight:selected===l.id?600:400}}>Lesson {l.lessonNumber}</div>
+          <div style={{fontSize:9.5,color:B.purple}}>{journal[l.id]?.text?"Written":"Empty"}</div>
+        </div>))}
+      </div>
+      <div style={{flex:1}}>
+        <textarea value={text} onChange={e=>setText(e.target.value)} placeholder="Write whatever this lesson brought up for you…" style={{width:"100%",minHeight:160,border:`1px solid ${B.sage}`,borderRadius:10,padding:"11px 13px",fontFamily:"'EB Garamond',serif",fontSize:14,color:B.darkPurple,resize:"vertical",boxSizing:"border-box",outline:"none"}}/>
+        <button onClick={save} style={{marginTop:8,padding:"9px 18px",borderRadius:8,border:"none",background:B.sage,color:"white",fontSize:12.5,fontWeight:600,cursor:"pointer"}}>{saved?"Saved ✓":"Save"}</button>
+      </div>
+    </div>
+  </div>);
+};
+
+const RecapTab=({recap})=>{
+  if(!recap||!recap.released)return<p style={{color:B.purple,fontSize:15,fontStyle:"italic",fontFamily:"'EB Garamond',serif"}}>Your teacher will publish this after your final session.</p>;
+  const items=recap.items||[];
+  const printPdf=()=>{
+    const w=window.open("","_blank");
+    const rows=items.map((it,i)=>`<div style="margin-bottom:16px"><div style="font-weight:600;color:#5B4969;margin-bottom:4px">${i+1}. ${it.q}</div><div style="color:#333">${it.a}</div></div>`).join("");
+    w.document.write(`<html><head><title>Training Lessons Recap</title></head><body style="font-family:Georgia,serif;padding:40px;max-width:700px;margin:0 auto"><div style="text-align:center;margin-bottom:30px"><div style="font-weight:600;font-size:18px;color:#5B4969">Yoga Vana Forest Academy</div><div style="font-size:13px;color:#5B4969">${COURSE_NAME}</div><div style="font-size:13px;color:#8A7099;font-style:italic;margin-top:6px">Training Lessons Recap</div></div>${rows}</body></html>`);
+    w.document.close();w.print();
+  };
+  return(<div>
+    <div style={{fontFamily:"'EB Garamond',serif",fontSize:20,fontWeight:600,color:B.darkPurple,marginBottom:4}}>Training Lessons Recap</div>
+    <div style={{fontSize:12,color:B.purple,lineHeight:1.6,marginBottom:14}}>Published after your final session - a set of key questions and answers gathered from across the training, to help you prepare for the written examination.</div>
+    <button onClick={printPdf} style={{width:"100%",display:"flex",alignItems:"center",justifyContent:"center",gap:8,padding:"12px",borderRadius:10,background:B.green,border:"none",color:"white",fontSize:13.5,fontWeight:600,cursor:"pointer",marginBottom:18}}><IconDownload color="white" size={15}/>Download as PDF</button>
+    {items.map((it,i)=>(<div key={i} style={{paddingBottom:14,marginBottom:14,borderBottom:i<items.length-1?`1px solid ${B.linen}`:"none"}}>
+      <div style={{fontSize:14,color:B.darkPurple,fontWeight:600,marginBottom:5,fontFamily:"'EB Garamond',serif"}}>{i+1}. {it.q}</div>
+      <div style={{fontSize:13,color:"#5b4d63",lineHeight:1.6}}>{it.a}</div>
+    </div>))}
+  </div>);
+};
+
+const BadgePopup=({onClose})=>(
+  <div style={{position:"fixed",inset:0,background:"rgba(44,31,58,0.4)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:9999}} onClick={onClose}>
+    <div style={{background:"white",borderRadius:18,padding:"28px 30px",textAlign:"center",boxShadow:"0 12px 40px rgba(91,73,105,0.3)"}}>
+      <div style={{width:64,height:64,borderRadius:"50%",background:B.purple,display:"flex",alignItems:"center",justifyContent:"center",margin:"0 auto 12px"}}><IconGradCap color="white" size={30}/></div>
+      <div style={{fontSize:16,fontWeight:600,color:B.darkPurple,fontFamily:"'EB Garamond',serif"}}>Milestone reached</div>
+      <div style={{fontSize:13.5,color:B.purple,marginTop:3}}>Course Complete</div>
+    </div>
+  </div>
+);
+
+const AccessWindowNotice=({batchMeta})=>{
+  const state=accessState(batchMeta);
+  if(state!=="window")return null;
+  const d=daysLeft(batchMeta);
+  return(<div style={{margin:"14px 14px 0",background:"#F5F4E1",border:"1px solid #D9D48A",borderRadius:12,padding:"11px 14px",fontSize:12,color:B.darkPurple}}>
+    Course complete — you have <b>{d} day{d!==1?"s":""}</b> left to download your journal and lessons before this batch's login closes.
+  </div>);
+};
+
+const StudentDashboard=({studentName,lessons,responses,feedback,journal,badges,recap,batchMeta,onSubmitQuiz,onSaveJournal,newBadge,onDismissBadge})=>{
+  const[tab,setTab]=useState("week");const[open,setOpen]=useState(null);const[reflL,setReflL]=useState(null);
+  const released=lessons.filter(l=>l.readingReleased).sort((a,b)=>a.lessonNumber-b.lessonNumber);
+  const latest=released[released.length-1]||null;const relCount=released.length;
+  const myResp=responses.filter(r=>r.studentName===studentName);const done=myResp.length;
+  const streak=computeStreak(lessons,myResp);
+  const navTabs=[{id:"week",label:"This Week",icon:<IBook/>},{id:"bank",label:"Journey",icon:<IFan/>},{id:"journal",label:"Journal",icon:<IHeart/>},{id:"reflections",label:"Scores",icon:<IBook/>}];
+  if(recap?.released)navTabs.push({id:"recap",label:"Recap",icon:<IFan/>});
+  if(open)return(<div style={{minHeight:"100vh",background:B.linen,display:"flex",flexDirection:"column"}}><AppHeader sub={open.title} onBack={()=>setOpen(null)}/><div style={{flex:1,overflow:"auto"}}><LessonView lesson={open} studentName={studentName} responses={responses} feedback={feedback} onSubmitQuiz={onSubmitQuiz} readOnly/></div></div>);
+  return(<div style={{minHeight:"100vh",background:B.linen,display:"flex",flexDirection:"column"}}>
+    <AppHeader sub={`${COURSE_NAME} · ${studentName}`}/>
+    {newBadge&&<BadgePopup onClose={onDismissBadge}/>}
+    <AccessWindowNotice batchMeta={batchMeta}/>
+    <div style={{flex:1,overflow:"auto",paddingBottom:64}}>
+      {tab==="week"&&(latest?(<>
+        <ReminderBanner latest={latest} myResp={myResp} batchMeta={batchMeta}/>
+        <StreakCard streak={streak}/>
+        <div style={{background:`linear-gradient(135deg,${B.darkPurple},#7B6B8A)`,margin:"14px 14px 0",borderRadius:16,padding:"14px 16px 12px"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10}}>
+            <div><div style={{fontFamily:"'EB Garamond',serif",fontSize:19,fontWeight:500,color:"white",lineHeight:1.2,marginBottom:2}}><span style={{fontStyle:"italic"}}>Namaste,</span> <span style={{fontStyle:"normal"}}>{studentName.split(" ")[0]}</span></div><div style={{fontSize:10,color:"rgba(255,255,255,0.5)"}}>Keep going — you're doing well</div></div>
+            <div style={{background:"rgba(255,255,255,0.12)",borderRadius:16,padding:"6px 12px",textAlign:"center",flexShrink:0}}>
+              <div style={{fontFamily:"'EB Garamond',serif",fontSize:20,fontWeight:500,color:"white",lineHeight:1}}>{done}</div>
+              <div style={{fontSize:8,letterSpacing:1.5,textTransform:"uppercase",color:"rgba(255,255,255,0.48)",marginTop:1}}>of {relCount}</div>
+            </div>
+          </div>
+          <div style={{height:2.5,background:"rgba(255,255,255,0.15)",borderRadius:4}}><div style={{height:2.5,borderRadius:4,background:B.gold,width:relCount>0?`${Math.round((done/relCount)*100)}%`:"0%"}}/></div>
+        </div>
+        <LessonView lesson={latest} studentName={studentName} responses={responses} feedback={feedback} onSubmitQuiz={onSubmitQuiz}/>
+      </>):<div style={{padding:"60px 24px",textAlign:"center"}}><div style={{display:"flex",justifyContent:"center",marginBottom:20}}><LotusImg size={52} float/></div><p style={{color:B.purple,fontFamily:"'EB Garamond',serif",fontSize:20,lineHeight:1.6,fontStyle:"italic"}}>Your first lesson will be available soon.</p></div>)}
+      {tab==="bank"&&<div style={{padding:14}}>
+        <div style={{fontFamily:"'EB Garamond',serif",fontSize:22,fontWeight:500,color:B.darkPurple,marginBottom:4}}>Your Journey</div>
+        <div style={{fontSize:9.5,color:B.purple,marginBottom:14}}>{released.length} lesson{released.length!==1?"s":""} so far</div>
+        <JourneyTimeline lessons={lessons} myResp={myResp} onOpen={setOpen}/>
+      </div>}
+      {tab==="journal"&&<div style={{padding:14}}>
+        <div style={{fontFamily:"'EB Garamond',serif",fontSize:22,fontWeight:500,color:B.darkPurple,marginBottom:14}}>My Journal</div>
+        <JournalTab lessons={lessons} journal={journal} onSave={onSaveJournal}/>
+      </div>}
+      {tab==="recap"&&<div style={{padding:14}}><RecapTab recap={recap}/></div>}
+      {tab==="reflections"&&<div style={{padding:14}}>
+        <div style={{fontFamily:"'EB Garamond',serif",fontSize:22,fontWeight:500,color:B.darkPurple,marginBottom:14}}>My Reflections</div>
+        <select value={reflL||""} onChange={e=>setReflL(Number(e.target.value)||null)} style={{width:"100%",padding:"11px 13px",borderRadius:11,border:`1.5px solid #C5BBCE`,fontSize:14,fontFamily:"'EB Garamond',serif",color:B.darkPurple,background:"white",marginBottom:14}}>
+          <option value="">Select a lesson…</option>
+          {myResp.map(r=>{const l=lessons.find(x=>x.id===r.lessonId);return<option key={r.lessonId} value={r.lessonId}>Lesson {r.lessonId}{l?` — ${l.title}`:""}</option>;})}
+        </select>
+        {reflL&&(()=>{
+          const r=myResp.find(x=>x.lessonId===reflL);if(!r)return<p style={{color:B.purple,fontSize:14,fontStyle:"italic",fontFamily:"'EB Garamond',serif"}}>No submission found.</p>;
+          const l=lessons.find(x=>x.id===reflL);const mcQs=l?.quiz?.mcQuestions||[];const rfPs=l?.quiz?.reflections||[];
+          const myFb=feedback.find(f=>f.lessonId===reflL&&f.studentName===studentName);
+          const[sqAll,setSqAll]=useState(false);const[srAll,setSrAll]=useState(false);
+          return(<div>
+            <div style={{background:`linear-gradient(135deg,${B.darkPurple},#7B6B8A)`,borderRadius:14,padding:"14px 16px",display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
+              <div><div style={{fontFamily:"'EB Garamond',serif",fontSize:26,fontWeight:500,color:"white",lineHeight:1}}>{r.score}/{mcQs.length}</div><div style={{fontSize:8.5,letterSpacing:2,textTransform:"uppercase",color:"rgba(255,255,255,0.5)",marginTop:3}}>Quiz Score</div></div>
+              <div style={{textAlign:"right"}}><div style={{fontSize:11,color:"rgba(255,255,255,0.65)",marginBottom:4}}><span style={{color:"#d4af37",fontWeight:600}}>{r.score} correct</span></div><div style={{fontSize:11,color:"rgba(255,255,255,0.65)"}}><span style={{color:"#f4a58a",fontWeight:600}}>{mcQs.length-r.score} incorrect</span></div><div style={{fontSize:9,color:"rgba(255,255,255,0.4)",marginTop:2}}>{fmtDate(r.submittedAt)}</div></div>
+            </div>
+            {myFb?.overall?.stamp&&<div style={{background:"white",borderRadius:11,padding:"12px 13px",marginBottom:12,borderLeft:`3px solid ${B.metalGold}`,boxShadow:"0 2px 8px rgba(91,73,105,0.07)"}}>
+              <div style={{fontSize:8.5,letterSpacing:1.5,textTransform:"uppercase",color:B.purple,fontWeight:600,marginBottom:7}}>From your teacher</div>
+              <StampShow stampId={myFb.overall.stamp}/>
+              {myFb.overall.note&&<div style={{fontFamily:"'EB Garamond',serif",fontSize:14,color:B.adminDark,lineHeight:1.7,marginBottom:6}}>{myFb.overall.note}</div>}
+              {myFb.overall.resourceTitle&&<div style={{background:"#f7f5f2",borderRadius:8,padding:"7px 9px",display:"flex",alignItems:"center",gap:6}}>
+                <IBook stroke={B.green} size={12}/><span style={{fontSize:11,color:B.darkPurple,flex:1}}>{myFb.overall.resourceTitle}</span>
+                {myFb.overall.resourceUrl&&<a href={myFb.overall.resourceUrl} target="_blank" rel="noopener noreferrer" style={{fontSize:10,color:B.green,fontWeight:600,textDecoration:"none"}}>Open ↗</a>}
+              </div>}
+            </div>}
+            <div style={{fontSize:10,fontWeight:700,letterSpacing:2.5,textTransform:"uppercase",color:B.darkPurple,marginBottom:10}}>QUIZ</div>
+            {(sqAll?mcQs:mcQs.slice(0,1)).map((q,i)=>{const sel=r.mcAnswers?.[i]??null;return(<div key={i} style={{marginBottom:10}}>
+              <div style={{fontSize:11.5,color:B.darkPurple,fontWeight:500,marginBottom:6,lineHeight:1.4}}>{i+1}. {q.question}</div>
+              {q.options.map((opt,j)=>{const iC=j===q.correct,iS=j===sel;let bg="white",border=`1px solid ${B.sage}`;if(iC){bg="#f0faf0";border=`1px solid #A39C0F30`;}if(iS&&!iC){bg="#fff0f0";border=`1px solid #C0392B25`;}return(<div key={j} style={{display:"flex",alignItems:"center",gap:7,padding:"6px 9px",borderRadius:8,marginBottom:3,border,background:bg}}>
+                {iC?<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#A39C0F" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>:iS?<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#C0392B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>:<div style={{width:10,height:10,borderRadius:"50%",border:"1.5px solid #C5BBCE",flexShrink:0}}/>}
+                <span style={{fontFamily:"'EB Garamond',serif",fontSize:12.5,fontWeight:iC?600:400,color:iS&&!iC?"#C0392B":iC?B.darkPurple:"#b5adc0"}}>{opt}</span>
+                {iS&&!iC&&<span style={{fontSize:8,color:"#C0392B",marginLeft:2}}>your answer</span>}
+              </div>);})}
+            </div>);})}
+            {mcQs.length>1&&<button onClick={()=>setSqAll(v=>!v)} style={{width:"100%",padding:"10px",borderRadius:10,background:"white",color:B.darkPurple,border:"none",fontSize:12,fontWeight:500,cursor:"pointer",boxShadow:"0 2px 8px rgba(91,73,105,0.08)",marginBottom:12}}>{sqAll?"Hide questions ↑":`Review all ${mcQs.length} questions ↓`}</button>}
+            <div style={{height:1,background:B.sage,opacity:0.25,margin:"14px 0"}}/>
+            <div style={{fontSize:10,fontWeight:700,letterSpacing:2.5,textTransform:"uppercase",color:B.darkPurple,marginBottom:10}}>REFLECTIONS</div>
+            {(srAll?rfPs:rfPs.slice(0,1)).map((prompt,i)=>{const fb=myFb?.reflections?.[i];return(<div key={i} style={{marginBottom:12}}>
+              <div style={{fontFamily:"'EB Garamond',serif",fontStyle:"italic",fontSize:13.5,color:B.purple,lineHeight:1.55,marginBottom:6}}>{prompt}</div>
+              <div style={{fontFamily:"'EB Garamond',serif",fontSize:15,color:B.adminDark,lineHeight:1.7,padding:"10px 12px",background:"#F7F4F0",borderRadius:10,marginBottom:fb?.stamp?8:0}}>{r.reflections?.[i]||<em style={{color:B.sage}}>No response.</em>}</div>
+              {fb?.stamp&&<div style={{background:"white",borderRadius:10,padding:"10px 12px",borderLeft:`3px solid ${B.metalGold}`,marginTop:6}}>
+                <div style={{fontSize:8.5,letterSpacing:1.5,textTransform:"uppercase",color:B.purple,fontWeight:600,marginBottom:6}}>From your teacher</div>
+                <StampShow stampId={fb.stamp}/>
+                {fb.note&&<div style={{fontFamily:"'EB Garamond',serif",fontSize:13,color:B.adminDark,lineHeight:1.65,marginBottom:6}}>{fb.note}</div>}
+              </div>}
+            </div>);})}
+            {rfPs.length>1&&<button onClick={()=>setSrAll(v=>!v)} style={{width:"100%",padding:"10px",borderRadius:10,background:"white",color:B.darkPurple,border:"none",fontSize:12,fontWeight:500,cursor:"pointer",boxShadow:"0 2px 8px rgba(91,73,105,0.08)"}}>{srAll?"Hide Reflections ↑":"Show Remaining Reflections ↓"}</button>}
+          </div>);
+        })()}
+        {myResp.length===0&&!reflL&&<p style={{color:B.purple,fontSize:14,fontStyle:"italic",fontFamily:"'EB Garamond',serif"}}>No quiz submissions yet.</p>}
+      </div>}
+    </div>
+    <BottomNav tabs={navTabs} active={tab} onSelect={setTab}/>
+  </div>);
+};
+
+// ── WELCOME + PIN ──
+const WelcomeScreen=({batchIndex,activeBatchId,onEnter})=>{
+  const[step,setStep]=useState("name");
+  const[first,setFirst]=useState("");const[surname,setSurname]=useState("");
+  const[pin,setPin]=useState("");const[confirm,setConfirm]=useState("");
+  const[err,setErr]=useState("");const[loading,setLoading]=useState(false);
+  const[foundBatchId,setFoundBatchId]=useState(null);
+  const[lockedMeta,setLockedMeta]=useState(null);
+  const[reqNote,setReqNote]=useState("");const[reqSent,setReqSent]=useState(false);
+  const full=`${first.trim()} ${surname.trim()}`.trim();const ready=first.trim()&&surname.trim();
+  const key=keyOf(full);
+  const inp={width:"100%",padding:"13px 14px",borderRadius:10,border:`1px solid ${B.sage}`,fontSize:16,fontFamily:"'EB Garamond',serif",boxSizing:"border-box",background:"white",marginBottom:11,outline:"none"};
+
+  const findExistingBatch=async()=>{
+    const ids=Object.keys(batchIndex||{});
+    const checks=await Promise.all(ids.map(async id=>{
+      const reg=await rtGet(bp(id,`registeredNames/${key}`));
+      return reg?{batchId:id,reg}:null;
+    }));
+    return checks.find(Boolean)||null;
+  };
+
+  const handleName=async()=>{if(!ready)return;setLoading(true);setErr("");
+    const existing=await findExistingBatch();
+    if(existing){setFoundBatchId(existing.batchId);setStep("returning");setLoading(false);return;}
+    if(!activeBatchId){setErr("There is no course currently open for new registration. Please check with your teacher.");setLoading(false);return;}
+    const wl=await rtGet(bp(activeBatchId,"whitelist"))||[];
+    const onList=wl.some(n=>n.toLowerCase()===full.toLowerCase());
+    if(!onList){setErr("Your name is not on the approved list. Please check with your teacher.");setLoading(false);return;}
+    setErr("");setStep("pin");setLoading(false);};
+
+  const handlePin=async()=>{
+    if(pin.length!==4||!/^\d{4}$/.test(pin)){setErr("Please enter a 4-digit PIN.");return;}
+    if(pin!==confirm){setErr("PINs do not match.");return;}
+    setLoading(true);setErr("");
+    try{
+      const d=await authSignUp(pseudoEmail(key),derivePassword(pin));
+      setSession(d);
+      await registerName(activeBatchId,key,d.localId);
+      setLoading(false);onEnter(full,activeBatchId,d.localId);
+    }catch(e){
+      setLoading(false);
+      if(String(e.message).includes("EMAIL_EXISTS")){setErr("This name is already registered. Please go back and use 'Not you?' to sign in instead.");}
+      else{setErr("Could not set up your account. Please check your connection and try again.");}
+    }};
+
+  const handleReturn=async()=>{
+    setLoading(true);setErr("");
+    try{
+      const d=await authSignIn(pseudoEmail(key),derivePassword(pin));
+      setSession(d);
+      const[meta,reg]=await Promise.all([loadBatchMeta(foundBatchId),rtGet(bp(foundBatchId,`registeredNames/${key}`))]);
+      if(!studentAccessAllowed(meta,reg)){setLockedMeta(meta);setStep("locked");setLoading(false);return;}
+      setLoading(false);onEnter(full,foundBatchId,d.localId,meta);
+    }catch(e){
+      setLoading(false);
+      setErr("Incorrect PIN.");
+    }};
+
+  const sendExtensionRequest=async()=>{
+    setLoading(true);
+    await submitExtensionRequest(foundBatchId,session.uid,full,reqNote||"Requesting continued access.");
+    setLoading(false);setReqSent(true);
+  };
+
+  return(<div style={{minHeight:"100vh",background:B.linen,display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",padding:24}}>
+    <div style={{width:"100%",maxWidth:390,background:"white",borderRadius:20,padding:30,boxShadow:"0 4px 22px rgba(91,73,105,0.11)",textAlign:"center"}}>
+      <div style={{display:"flex",justifyContent:"center",marginBottom:14}}><LotusImg size={56} float/></div>
+      <div style={{fontFamily:"'EB Garamond',serif",fontSize:18,fontWeight:600,color:B.darkPurple,marginBottom:12,lineHeight:1.2}}>Yoga Vana Forest Academy</div>
+      {step==="name"&&<>
+        <h2 style={{color:B.darkPurple,fontSize:24,margin:"0 0 8px",fontFamily:"'EB Garamond',serif",fontWeight:500,fontStyle:"italic"}}>namaste !</h2>
+        <div style={{width:36,height:1.5,background:`linear-gradient(to right,transparent,${B.gold},transparent)`,margin:"10px auto 18px"}}/>
+        <p style={{color:B.purple,fontSize:16,marginBottom:24,lineHeight:1.65,fontFamily:"'EB Garamond',serif"}}>Please enter your name so your teacher can recognise your work.</p>
+        <input value={first} onChange={e=>setFirst(e.target.value)} placeholder="First name…" style={inp}/>
+        <input value={surname} onChange={e=>setSurname(e.target.value)} placeholder="Surname…" onKeyDown={e=>e.key==="Enter"&&ready&&handleName()} style={{...inp,marginBottom:0}}/>
+        {err&&<div style={{color:B.red,fontSize:12,marginTop:8,textAlign:"center"}}>{err}</div>}
+        <button onClick={handleName} disabled={!ready||loading} style={{width:"100%",marginTop:18,padding:"14px",borderRadius:12,background:ready?B.darkPurple:"#c5bfa8",color:"white",border:"none",fontSize:14,fontFamily:"DM Sans,sans-serif",fontWeight:400,letterSpacing:"0.6px",cursor:ready?"pointer":"default"}}>{loading?"Checking…":"Continue"}</button>
+      </>}
+      {step==="pin"&&<>
+        <h2 style={{color:B.darkPurple,fontSize:22,margin:"0 0 8px",fontFamily:"'EB Garamond',serif",fontWeight:500}}>Create your PIN</h2>
+        <div style={{width:36,height:1.5,background:`linear-gradient(to right,transparent,${B.gold},transparent)`,margin:"10px auto 18px"}}/>
+        <p style={{color:B.purple,fontSize:15,marginBottom:24,lineHeight:1.65,fontFamily:"'EB Garamond',serif"}}>Choose a 4-digit PIN only you know. You will use it every time you log in.</p>
+        <input type="password" inputMode="numeric" maxLength={4} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,""))} placeholder="4-digit PIN" style={{...inp,textAlign:"center",letterSpacing:8,fontSize:20}}/>
+        <input type="password" inputMode="numeric" maxLength={4} value={confirm} onChange={e=>setConfirm(e.target.value.replace(/\D/g,""))} placeholder="Confirm PIN" style={{...inp,textAlign:"center",letterSpacing:8,fontSize:20,marginBottom:0}}/>
+        {err&&<div style={{color:B.red,fontSize:12,marginTop:8,textAlign:"center"}}>{err}</div>}
+        <button onClick={handlePin} disabled={loading} style={{width:"100%",marginTop:18,padding:"14px",borderRadius:12,background:B.darkPurple,color:"white",border:"none",fontSize:14,fontFamily:"DM Sans,sans-serif",fontWeight:400,letterSpacing:"0.6px",cursor:"pointer"}}>{loading?"Setting up…":"Step Into Your Practice"}</button>
+      </>}
+      {step==="returning"&&<>
+        <h2 style={{color:B.darkPurple,fontSize:22,margin:"0 0 8px",fontFamily:"'EB Garamond',serif",fontWeight:500}}>Welcome back</h2>
+        <div style={{width:36,height:1.5,background:`linear-gradient(to right,transparent,${B.gold},transparent)`,margin:"10px auto 18px"}}/>
+        <p style={{color:B.purple,fontSize:15,marginBottom:6,lineHeight:1.65,fontFamily:"'EB Garamond',serif",fontStyle:"italic"}}>{full}</p>
+        <p style={{color:B.purple,fontSize:14,marginBottom:18,lineHeight:1.65,fontFamily:"'EB Garamond',serif"}}>Enter your PIN to continue.</p>
+        <input type="password" inputMode="numeric" maxLength={4} value={pin} onChange={e=>setPin(e.target.value.replace(/\D/g,""))} onKeyDown={e=>e.key==="Enter"&&handleReturn()} placeholder="Your PIN" style={{...inp,textAlign:"center",letterSpacing:8,fontSize:20,marginBottom:0}}/>
+        {err&&<div style={{color:B.red,fontSize:12,marginTop:8,textAlign:"center"}}>{err}</div>}
+        <button onClick={handleReturn} disabled={loading} style={{width:"100%",marginTop:18,padding:"14px",borderRadius:12,background:B.darkPurple,color:"white",border:"none",fontSize:14,fontFamily:"DM Sans,sans-serif",fontWeight:400,letterSpacing:"0.6px",cursor:"pointer"}}>{loading?"Checking…":"Step Into Your Practice"}</button>
+        <button onClick={()=>{setStep("name");setFirst("");setSurname("");setPin("");setErr("");}} style={{width:"100%",marginTop:10,padding:"10px",borderRadius:12,background:"none",color:B.purple,border:`1px solid #C5BBCE`,fontSize:13,cursor:"pointer"}}>Not you? Go back</button>
+      </>}
+      {step==="locked"&&<>
+        <div style={{display:"flex",justifyContent:"center",marginBottom:6}}><div style={{width:60,height:60,borderRadius:"50%",background:B.purple,display:"flex",alignItems:"center",justifyContent:"center"}}><IconGate color="white" size={30}/></div></div>
+        <h2 style={{color:B.darkPurple,fontSize:20,margin:"14px 0 8px",fontFamily:"'EB Garamond',serif",fontWeight:500}}>Your access period has ended</h2>
+        <p style={{color:B.purple,fontSize:13.5,marginBottom:18,lineHeight:1.65,fontFamily:"'EB Garamond',serif"}}>This batch's login window has closed. Your reflections and progress are still safely kept — if you'd like continued access, you can request it below.</p>
+        {!reqSent?<>
+          <textarea value={reqNote} onChange={e=>setReqNote(e.target.value)} placeholder="Optional note to your teacher…" style={{...inp,minHeight:70,resize:"vertical"}}/>
+          <button onClick={sendExtensionRequest} disabled={loading} style={{width:"100%",marginTop:8,padding:"13px",borderRadius:12,background:B.purple,color:"white",border:"none",fontSize:13.5,fontFamily:"DM Sans,sans-serif",cursor:"pointer"}}>{loading?"Sending…":"Request extended access"}</button>
+        </>:<div style={{color:B.sage,fontSize:13.5,fontWeight:600}}>Request sent — your teacher will be in touch.</div>}
+        <button onClick={()=>{setStep("name");setFirst("");setSurname("");setPin("");setErr("");setReqSent(false);}} style={{width:"100%",marginTop:14,padding:"10px",borderRadius:12,background:"none",color:B.purple,border:`1px solid #C5BBCE`,fontSize:13,cursor:"pointer"}}>Go back</button>
+      </>}
+      <div style={{marginTop:26}}><CurvedLogo width={140} opacity={0.48}/></div>
+    </div>
+  </div>);
+};
+
+// ── LOGIN ──
+const LoginScreen=({onStudent,onAdmin})=>{
+  const[pw,setPw]=useState("");const[err,setErr]=useState("");
+  const[taps,setTaps]=useState(0);const[showAdmin,setShow]=useState(false);
+  const[aEmail,setAEmail]=useState("");const[aPw,setAPw]=useState("");const[aErr,setAErr]=useState("");const[aLoading,setALoading]=useState(false);
+  const timer=useRef(null);
+  const tap=()=>setTaps(c=>{const n=c+1;clearTimeout(timer.current);timer.current=setTimeout(()=>setTaps(0),1500);if(n>=7){setShow(true);return 0;}return n;});
+  const tryS=()=>pw===STUDENT_PASSWORD?(setErr(""),onStudent()):setErr("Incorrect password. Please try again.");
+  const tryA=async()=>{
+    setALoading(true);setAErr("");
+    try{
+      const d=await authSignIn(aEmail.trim(),aPw);
+      if((d.email||"").toLowerCase()!==ADMIN_EMAIL.toLowerCase()){setAErr("This account is not authorised as admin.");setALoading(false);return;}
+      setSession(d);setALoading(false);onAdmin();
+    }catch(e){setALoading(false);setAErr("Invalid credentials.");}
+  };
+  return(<div style={{minHeight:"100vh",background:B.linen,display:"flex",flexDirection:"column",overflowX:"hidden"}}>
+    <div style={{background:"linear-gradient(170deg,#3d2e4a 0%,#5B4969 55%,#7B6B8A 100%)",padding:"50px 26px 32px",textAlign:"center",position:"relative",overflow:"hidden"}}>
+      <div style={{position:"absolute",top:-80,left:-80,width:280,height:280,borderRadius:"50%",background:"rgba(255,255,255,0.03)",pointerEvents:"none"}}/>
+      <div style={{position:"absolute",bottom:-60,right:-60,width:220,height:220,borderRadius:"50%",background:"rgba(255,255,255,0.04)",pointerEvents:"none"}}/>
+      <div onClick={tap} style={{display:"flex",justifyContent:"center",marginBottom:20,cursor:"default",userSelect:"none"}}><LotusImg size={84} float/></div>
+      <div className="fade-up-d1" style={{fontSize:"9.5px",letterSpacing:"3.5px",textTransform:"uppercase",fontWeight:400,color:"rgba(255,255,255,0.42)",marginBottom:12}}>Welcome to</div>
+      <div className="fade-up-d1"><h1 style={{fontFamily:"'EB Garamond',serif",fontSize:33,fontWeight:500,color:"white",lineHeight:1.15,margin:"0 0 6px"}}>Yoga Vana<br/>Forest Academy</h1></div>
+      <div className="fade-up-d2" style={{display:"flex",justifyContent:"center",margin:"13px 0"}}><div style={{width:44,height:"1.5px",background:`linear-gradient(to right,transparent,${B.gold},transparent)`}}/></div>
+      <div className="fade-up-d2">
+        <p style={{fontFamily:"'EB Garamond',serif",fontStyle:"italic",fontSize:15,color:"rgba(255,255,255,0.62)",lineHeight:1.65,maxWidth:290,margin:"0 auto 6px"}}><span style={{fontStyle:"normal",fontWeight:600}}>BYC</span> – 200 Hour Yoga Teacher Training</p>
+        <div style={{fontSize:"8.5px",letterSpacing:"2.5px",textTransform:"uppercase",color:"rgba(255,255,255,0.35)",marginBottom:18,fontWeight:400}}>Yoga Philosophy</div>
+      </div>
+      <div className="fade-up-d3" style={{display:"flex",justifyContent:"center",borderTop:"1px solid rgba(255,255,255,0.1)",paddingTop:16}}>
+        {[{I:IBook,l:"Read"},{I:IHeart,l:"Reflect"},{I:({stroke,size})=><svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={stroke} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="3.5" r="1.5"/><path d="M8 9c0 0 1.5-1.5 4-1.5s4 1.5 4 1.5"/><path d="M5 12c2 0 3.5 1 7 1s5-1 7-1"/><path d="M7 12l-1.5 5h13L17 12"/></svg>,l:"Apply"}].map((item,i,arr)=>(
+          <div key={item.l} style={{flex:1,textAlign:"center",padding:"6px 4px",borderRight:i<arr.length-1?"1px solid rgba(255,255,255,0.12)":"none"}}>
+            <div style={{display:"flex",justifyContent:"center",marginBottom:5}}><item.I stroke="rgba(255,255,255,0.7)" size={17}/></div>
+            <div style={{fontSize:"8px",letterSpacing:"2px",textTransform:"uppercase",fontWeight:500,color:"rgba(255,255,255,0.45)"}}>{item.l}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+    <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center",padding:"28px 22px 32px"}}>
+      <div style={{width:"100%",maxWidth:380}} className="fade-up-d4">
+        <div style={{background:"white",borderRadius:20,padding:"26px 22px",boxShadow:"0 8px 32px rgba(91,73,105,0.10)"}}>
+          <div style={{fontSize:"10px",letterSpacing:"3px",textTransform:"uppercase",color:B.purple,fontWeight:500,marginBottom:18,textAlign:"center"}}>Student Access</div>
+          <input type="password" value={pw} placeholder="Enter your password" onChange={e=>setPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&tryS()} className="pw-input"/>
+          {err&&<div style={{color:B.red,fontSize:12,marginTop:8,textAlign:"center"}}>{err}</div>}
+          <button onClick={tryS} className="btn-primary" style={{marginTop:16}}>Step Into Your Practice</button>
+        </div>
+        {showAdmin&&<div style={{marginTop:14,background:"white",borderRadius:18,padding:"20px 22px",border:`1px solid rgba(138,112,153,0.2)`,boxShadow:"0 4px 16px rgba(91,73,105,0.08)"}}>
+          <div style={{fontSize:"9.5px",color:B.sage,marginBottom:14,textAlign:"center",letterSpacing:"3px",textTransform:"uppercase"}}>Administration</div>
+          <input type="email" value={aEmail} placeholder="Admin email" onChange={e=>setAEmail(e.target.value)} className="pw-input" style={{marginBottom:10}}/>
+          <input type="password" value={aPw} placeholder="Admin password" onChange={e=>setAPw(e.target.value)} onKeyDown={e=>e.key==="Enter"&&tryA()} className="pw-input"/>
+          {aErr&&<div style={{color:B.red,fontSize:12,marginTop:8,textAlign:"center"}}>{aErr}</div>}
+          <button onClick={tryA} disabled={aLoading} style={{width:"100%",marginTop:14,padding:"13px",borderRadius:12,background:B.adminDark,color:"white",border:"none",fontSize:13,fontWeight:400,cursor:"pointer",letterSpacing:"0.5px"}}>{aLoading?"Signing in…":"Sign In"}</button>
+        </div>}
+        <div style={{marginTop:24,textAlign:"center"}}><CurvedLogo width={150} opacity={0.5}/></div>
+      </div>
+    </div>
+  </div>);
+};
+
+// ── ROOT ──
+// ── ADMIN: BATCH LIST / CREATE ──
+const slugify=s=>s.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")||`batch-${Date.now()}`;
+const AdminBatches=({batchIndex,onSelect,onCreated,onRefresh})=>{
+  const[showForm,setShowForm]=useState(false);
+  const[form,setForm]=useState({name:"",start:"",lessons:"",whitelist:""});
+  const[creating,setCreating]=useState(false);const[toast,setToast]=useState(null);
+  const entries=Object.entries(batchIndex||{}).sort((a,b)=>(b[1].order||0)-(a[1].order||0));
+  const create=async()=>{
+    if(!form.name.trim())return;
+    setCreating(true);
+    const id=slugify(form.name);
+    const names=form.whitelist.split("\n").map(n=>n.trim()).filter(Boolean);
+    const meta={name:form.name.trim(),status:"active",started:form.start||todayISO(),lessonCount:Math.min(20,Number(form.lessons)||20),order:Date.now()};
+    await saveBatchMeta(id,meta);
+    await saveWhitelist(id,names);
+    setCreating(false);setShowForm(false);setForm({name:"",start:"",lessons:"",whitelist:""});
+    setToast(`${meta.name} created`);
+    onCreated&&onCreated(id);
+  };
+  return(<div style={{padding:14,paddingBottom:40,maxWidth:520,margin:"0 auto"}}>
+    {toast&&<Toast msg={toast} onDone={()=>setToast(null)}/>}
+    <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+      <div style={{fontFamily:"'EB Garamond',serif",fontSize:22,fontWeight:500,color:B.adminDark}}>Batches</div>
+      <div style={{display:"flex",gap:8}}>
+        <button onClick={onRefresh} style={{padding:"6px 10px",borderRadius:8,border:`1px solid ${B.sage}`,background:"white",color:B.purple,fontSize:11,cursor:"pointer"}}>↻</button>
+        <button onClick={()=>setShowForm(true)} style={{display:"flex",alignItems:"center",gap:5,padding:"7px 13px",borderRadius:9,border:"none",background:B.adminDark,color:"white",fontSize:12,cursor:"pointer"}}><IconPlus size={12}/>New Batch</button>
+      </div>
+    </div>
+    {showForm&&<div style={{background:"white",borderRadius:14,padding:"16px 18px",marginBottom:16,boxShadow:"0 4px 16px rgba(44,31,58,0.1)"}}>
+      <div style={{fontSize:15,fontWeight:600,color:B.adminDark,marginBottom:12}}>Create New Batch</div>
+      <label style={{fontSize:11.5,color:B.purple}}>Batch name</label>
+      <input value={form.name} onChange={e=>setForm(f=>({...f,name:e.target.value}))} placeholder="e.g. BYC 2026-B" style={{width:"100%",padding:"9px 11px",borderRadius:8,border:`1.5px solid #C5BBCE`,marginTop:4,marginBottom:12,fontFamily:"'EB Garamond',serif",fontSize:13,boxSizing:"border-box"}}/>
+      <div style={{display:"flex",gap:10}}>
+        <div style={{flex:1}}>
+          <label style={{fontSize:11.5,color:B.purple}}>Start date</label>
+          <input type="date" value={form.start} onChange={e=>setForm(f=>({...f,start:e.target.value}))} style={{width:"100%",padding:"9px 11px",borderRadius:8,border:`1.5px solid #C5BBCE`,marginTop:4,marginBottom:12,fontFamily:"'EB Garamond',serif",fontSize:13,boxSizing:"border-box"}}/>
+        </div>
+        <div style={{flex:1}}>
+          <label style={{fontSize:11.5,color:B.purple}}>Expected lesson count</label>
+          <input type="number" min="1" max="20" value={form.lessons} onChange={e=>setForm(f=>({...f,lessons:e.target.value}))} placeholder="e.g. 15 (max 20)" style={{width:"100%",padding:"9px 11px",borderRadius:8,border:`1.5px solid #C5BBCE`,marginTop:4,marginBottom:12,fontFamily:"'EB Garamond',serif",fontSize:13,boxSizing:"border-box"}}/>
+        </div>
+      </div>
+      <label style={{fontSize:11.5,color:B.purple}}>Student whitelist (one name per line)</label>
+      <textarea value={form.whitelist} onChange={e=>setForm(f=>({...f,whitelist:e.target.value}))} placeholder={"Priya Sharma\nMeera Iyer"} style={{width:"100%",minHeight:90,padding:"9px 11px",borderRadius:8,border:`1.5px solid #C5BBCE`,marginTop:4,marginBottom:16,fontFamily:"'EB Garamond',serif",fontSize:13,boxSizing:"border-box",resize:"vertical"}}/>
+      <div style={{display:"flex",gap:10}}>
+        <button onClick={create} disabled={creating} style={{padding:"10px 18px",borderRadius:8,border:"none",background:B.green,color:"white",fontSize:13,fontWeight:600,cursor:"pointer"}}>{creating?"Creating…":"Create Batch"}</button>
+        <button onClick={()=>setShowForm(false)} style={{padding:"10px 18px",borderRadius:8,border:`1px solid ${B.sage}`,background:"white",color:B.adminDark,fontSize:13,cursor:"pointer"}}>Cancel</button>
+      </div>
+    </div>}
+    {entries.length===0&&<p style={{color:B.purple,fontSize:14,fontStyle:"italic",fontFamily:"'EB Garamond',serif"}}>No batches yet — create your first one above.</p>}
+    {entries.map(([id,e])=>(<div key={id} onClick={()=>onSelect(id)} style={{background:"white",borderRadius:12,padding:"13px 15px",marginBottom:8,cursor:"pointer",boxShadow:"0 2px 8px rgba(44,31,58,0.07)",display:"flex",justifyContent:"space-between",alignItems:"center"}}>
+      <div style={{fontFamily:"'EB Garamond',serif",fontSize:16,fontWeight:600,color:B.adminDark}}>{e.name}</div>
+      <span style={{fontSize:10.5,padding:"3px 10px",borderRadius:20,background:e.status==="active"?"#F5F4E1":e.status==="window"?"#FBF3DC":"#F1EAF0",color:e.status==="active"?B.green:e.status==="window"?"#B08B1F":B.purple}}>{e.status==="active"?"Active":e.status==="window"?"In access window":"Locked"}</span>
+    </div>))}
+  </div>);
+};
+// ── ROOT ──
+function App(){
+  const[role,setRole]=useState(null); // null|welcome|student|admin
+  const[student,setStudent]=useState(null);const[uid,setUid]=useState(null);
+  const[batchId,setBatchId]=useState(null);const[batchMeta,setBatchMeta]=useState(null);
+  const[batchIndex,setBatchIndex]=useState({});
+  const[lessons,setLessons]=useState(null);const[responses,setResponses]=useState([]);
+  const[feedback,setFeedback]=useState([]);const[journal,setJournal]=useState({});const[badges,setBadges]=useState({});
+  const[recap,setRecap]=useState(null);const[newBadge,setNewBadge]=useState(false);
+  const[whitelist,setWhitelist]=useState([]);const[extensionRequests,setExtensionRequests]=useState({});
+  const[adminView,setAdminView]=useState("batches"); // batches|dashboard
+  const[loading,setLoading]=useState(true);const[error,setError]=useState(null);
+
+  const activeBatchId=Object.entries(batchIndex).find(([,e])=>e.status==="active")?.[0]||null;
+
+  // Public: safe to load before anyone signs in (needed for the welcome screen's batch lookup).
+  const loadPublic=useCallback(async()=>{setLoading(true);setError(null);try{setBatchIndex(await loadBatchIndex());}catch(e){setError("Could not connect to Firebase. Please check your internet connection.");}finally{setLoading(false);}},[]);
+  useEffect(()=>{loadPublic();},[]);
+
+  // Runs once a student is signed in — only ever fetches THEIR OWN data, scoped to their batch.
+  const loadStudentData=useCallback(async(theBatchId,theUid,knownMeta)=>{setLoading(true);setError(null);try{
+    const meta=knownMeta||await loadBatchMeta(theBatchId);
+    const[ls,rs,fb,jr,bd,rc]=await Promise.all([loadLessons(theBatchId,meta?.lessonCount,false),loadMyResponses(theBatchId,theUid),loadMyFeedback(theBatchId,theUid),loadMyJournal(theBatchId,theUid),loadMyBadges(theBatchId,theUid),loadRecap(theBatchId)]);
+    setBatchMeta(meta);setLessons(ls);setResponses(rs);setFeedback(fb);setJournal(jr);setBadges(bd);setRecap(rc);
+  }catch(e){setError("Could not load your lessons. Please check your connection.");}finally{setLoading(false);}},[]);
+
+  // Admin: loads one batch's full detail for management.
+  const loadBatchDetail=useCallback(async(theBatchId)=>{setLoading(true);setError(null);try{
+    const[meta,wl,ls,rc,reqs]=await Promise.all([loadBatchMeta(theBatchId),rtGet(bp(theBatchId,"whitelist")),loadLessons(theBatchId,undefined,true),loadRecap(theBatchId),loadExtensionRequests(theBatchId)]);
+    const registeredNames=await rtGet(bp(theBatchId,"registeredNames"));
+    const[rs,fb]=await Promise.all([loadAllResponses(theBatchId,registeredNames),loadAllFeedback(theBatchId,registeredNames)]);
+    setBatchMeta(meta);setWhitelist(wl||[]);setLessons(ls);setRecap(rc);setExtensionRequests(reqs);setResponses(rs);setFeedback(fb);
+  }catch(e){setError("Could not connect to Firebase. Please check your internet connection.");}finally{setLoading(false);}},[]);
+
+  const onSaveLesson=useCallback(async upd=>{const ok=await saveLesson(batchId,upd);if(ok)setLessons(prev=>prev.map(l=>l.id===upd.id?upd:l));return ok;},[batchId]);
+
+  const onSubmitQuiz=useCallback(async entry=>{
+    const full={...entry,uid};
+    const ok=await saveResponse(batchId,uid,full);
+    if(ok){
+      const nextResponses=[...responses.filter(r=>r.lessonId!==entry.lessonId),full];
+      setResponses(nextResponses);
+      // Minimal (1) milestone: course-complete badge once every expected lesson has a response.
+      const expected=batchMeta?.lessonCount||lessons.length;
+      if(!badges.courseComplete&&nextResponses.length>=expected){
+        await saveBadge(batchId,uid,"courseComplete",new Date().toISOString());
+        setBadges(b=>({...b,courseComplete:true}));
+        setNewBadge(true);
+      }
+    }
+  },[batchId,uid,responses,badges,batchMeta,lessons]);
+
+  const onSaveJournal=useCallback(async(lessonId,entry)=>{
+    const ok=await saveJournalEntry(batchId,uid,lessonId,entry);
+    if(ok)setJournal(prev=>({...prev,[lessonId]:entry}));
+  },[batchId,uid]);
+
+  // ── Admin batch-management actions ──
+  const onSaveWhitelist=useCallback(async wl=>{await saveWhitelist(batchId,wl);setWhitelist(wl);},[batchId]);
+  const onMarkComplete=useCallback(async()=>{await markCourseComplete(batchId,batchMeta);const m=await loadBatchMeta(batchId);setBatchMeta(m);setBatchIndex(await loadBatchIndex());},[batchId,batchMeta]);
+  const onSetNextSession=useCallback(async iso=>{const m={...batchMeta,nextSessionAt:iso};await saveBatchMeta(batchId,m);setBatchMeta(m);},[batchId,batchMeta]);
+  const onResolveExtension=useCallback(async(reqUid,granted)=>{await resolveExtensionRequest(batchId,reqUid,granted);const reqs=await loadExtensionRequests(batchId);setExtensionRequests(reqs);},[batchId]);
+  const onSaveRecap=useCallback(async rc=>{await saveRecap(batchId,rc);setRecap(rc);},[batchId]);
+
+  const enterStudent=(name,theBatchId,theUid,meta)=>{setStudent(name);setBatchId(theBatchId);setUid(theUid);setRole("student");loadStudentData(theBatchId,theUid,meta);};
+  const enterAdmin=()=>{setUid(session.uid);setRole("admin");setAdminView("batches");setLoading(false);};
+  const selectBatch=async(id)=>{setBatchId(id);setAdminView("dashboard");await loadBatchDetail(id);};
+  const backToBatches=async()=>{setAdminView("batches");setBatchId(null);setBatchIndex(await loadBatchIndex());};
+  const refreshAdmin=()=>batchId&&loadBatchDetail(batchId);
+  const refreshBatchList=async()=>setBatchIndex(await loadBatchIndex());
+
+  const retry=role==="admin"?(adminView==="dashboard"?refreshAdmin:refreshBatchList):role==="student"?()=>loadStudentData(batchId,uid,batchMeta):loadPublic;
+
+  if(loading)return(<div style={{minHeight:"100vh",background:B.linen,display:"flex",alignItems:"center",justifyContent:"center",flexDirection:"column",gap:16}}><LotusImg size={60} float/><span style={{color:B.purple,fontSize:14,letterSpacing:1}}>Connecting…</span></div>);
+  if(error)return(<div style={{minHeight:"100vh",background:B.linen,display:"flex",alignItems:"center",justifyContent:"center",flexDirection:"column",gap:16,padding:24}}><LotusImg size={60}/><p style={{color:B.red,fontSize:14,textAlign:"center",maxWidth:300}}>{error}</p><button onClick={retry} style={{padding:"10px 24px",borderRadius:10,background:B.green,color:"white",border:"none",fontSize:14,cursor:"pointer"}}>Retry</button></div>);
+  return(<>
+    {!role&&<LoginScreen onStudent={()=>setRole("welcome")} onAdmin={enterAdmin}/>}
+    {role==="welcome"&&<WelcomeScreen batchIndex={batchIndex} activeBatchId={activeBatchId} onEnter={enterStudent}/>}
+    {role==="student"&&lessons&&<StudentDashboard studentName={student} lessons={lessons} responses={responses} feedback={feedback} journal={journal} badges={badges} recap={recap} batchMeta={batchMeta} onSubmitQuiz={onSubmitQuiz} onSaveJournal={onSaveJournal} newBadge={newBadge} onDismissBadge={()=>setNewBadge(false)}/>}
+    {role==="admin"&&adminView==="batches"&&<div style={{minHeight:"100vh",background:B.linen}}><AppHeader bg={B.adminDark} admin sub="Admin"/><AdminBatches batchIndex={batchIndex} onSelect={selectBatch} onCreated={selectBatch} onRefresh={refreshBatchList}/></div>}
+    {role==="admin"&&adminView==="dashboard"&&lessons&&<AdminDashboard batchId={batchId} batchMeta={batchMeta} lessons={lessons} responses={responses} feedback={feedback} whitelist={whitelist} recap={recap} extensionRequests={extensionRequests} onSaveLesson={onSaveLesson} onSaveWhitelist={onSaveWhitelist} onMarkComplete={onMarkComplete} onSetNextSession={onSetNextSession} onResolveExtension={onResolveExtension} onSaveRecap={onSaveRecap} onRefresh={refreshAdmin} onBackToBatches={backToBatches}/>}
+  </>);
+}
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
+
